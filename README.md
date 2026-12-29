@@ -1,6 +1,6 @@
 # HemoPaws
 
-**Version 0.3.** A local focus timer with an animated desk cat for Linux and Windows, plus a compact Android companion. Tasks, sessions, sounds, Guard rules, Studio workspaces and the audit log stay on your machine. No account or network service is needed.
+**Version 0.4.** A local focus timer with an animated desk cat for Linux and Windows, plus a compact Android companion. Tasks, sessions, sounds, Guard rules, Studio workspaces and the audit log stay on your machine. No account or network service is needed.
 
 ![HemoPaws classic tuxedo cat artwork](shared/generated/hero.png)
 
@@ -16,8 +16,8 @@
 
 ## Platforms
 
-- **Linux x86-64 (preview):** download `HemoPaws-0.3-linux-x86_64.tar.gz` from the [v0.3 release](https://github.com/aayan-infosec/HemoPaws/releases/tag/v0.3), extract it and run `./hemopaws`. Requires GTK 3, libayatana-appindicator3, gtk-layer-shell, Cairo, GLib, SQLite, PulseAudio client libraries, libX11 and libXss.
-- **Windows x64 (preview):** download `HemoPaws-0.3-windows-x64.zip` from the same release, keep `assets` next to `HemoPaws.exe` and open the exe. Native Windows testing is pending. See [windows/README.md](windows/README.md).
+- **Linux x86-64 (preview):** download `HemoPaws-0.4-linux-x86_64.tar.gz` from the [v0.4 release](https://github.com/aayan-infosec/HemoPaws/releases/tag/v0.4), extract it and run `./hemopaws`. Requires GTK 3, libayatana-appindicator3, gtk-layer-shell, Cairo, GLib, SQLite, PulseAudio client libraries, libX11 and libXss.
+- **Windows x64 (preview):** download `HemoPaws-0.4-windows-x64.zip` from the same release, keep `assets` next to `HemoPaws.exe` and open the exe. Native Windows testing is pending. See [windows/README.md](windows/README.md).
 - **Android 13+ (device test pending):** compact arm64 companion with timer, three task rows and audit dots. No keyboard prop and no browser Guard. See [android/README.md](android/README.md).
 
 ## Features
