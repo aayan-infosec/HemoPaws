@@ -17,8 +17,8 @@ blood build planner.main --release -o "$root/bin/HemoPaws.new"
 mv -f "$root/bin/HemoPaws.new" "$root/bin/HemoPaws"
 
 cd "$root"
-# Render icon.png with the freshly built binary; run from the project root.
-HEMOPAWS_RENDER_ICON=1 ./bin/HemoPaws
+# Use the checked-in classic cat artwork for icon.png and the extension cover.
+cp -f shared/classic-cat.png icon.png
 cp -f icon.png browser-extension/cat.png
 # No root-level binary copies or symlinks: ./hemopaws is the only entrypoint.
 rm -f HemoPaws hp-idle

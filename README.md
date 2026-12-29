@@ -2,15 +2,15 @@
 
 **Version 0.2.** A local focus timer with an animated desk cat for Linux and Windows, plus a compact Android companion. Tasks, sessions, sounds, Guard rules and the audit log stay on your machine. No account or network service is needed.
 
-![HemoPaws desktop companion artwork](shared/generated/hero.png)
+![HemoPaws classic tuxedo cat artwork](shared/generated/hero.png)
 
 ## Preview
 
 ![HemoPaws focus timer on Linux](docs/images/linux-focus.png)
 
-| Clove theme | Blood Mode |
+| Classic cat | Blood Mode |
 | --- | --- |
-| ![Clove theme with full-face mask](docs/images/clove-theme.png) | ![Blood Mode with crimson cat and blood-drop doodles](docs/images/blood-mode.png) |
+| ![HemoPaws classic tuxedo cat in a red beret behind a desk keyboard](docs/images/classic-cat.png) | ![Blood Mode with crimson cat and blood-drop doodles](docs/images/blood-mode.png) |
 
 ## Platforms
 
@@ -21,7 +21,7 @@
 ## Features
 
 - **Focus timer** with tasks, weekly review and a local audit log.
-- **Cat companion** with eleven skins, hats, glasses, collars, desk items and size controls. Includes the Clove theme and full-face Clove Mask, plus cursor-following eyes, petting and click sounds.
+- **Cat companion** with eleven skins, hats, glasses, collars, desk items and size controls. The classic tuxedo cat in a red beret sits at a full keyboard, with cursor-following eyes, petting and click sounds.
 - **Blood Mode** turns the cat crimson with bone markings and blood-drop doodles.
 - **Focus sounds** with eleven locally synthesized channels and two mixes.
 - **Guard** with an optional browser extension that covers distracting sites during focus.

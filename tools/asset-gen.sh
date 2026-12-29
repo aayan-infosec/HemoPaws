@@ -1,6 +1,6 @@
 #!/bin/sh
-# Deterministic Blood asset export for HemoPaws ("Moonlit Marrow" cat).
-# Regenerates the single cat render shared by every OS build:
+# Deterministic asset export for HemoPaws ("Moonlit Marrow" classic cat).
+# Copies the checked-in classic cat artwork to every shared slot:
 #   icon.png, browser-extension/cat.png, shared/generated/hero.png
 # and writes shared/generated/manifest.json describing the export.
 set -eu
@@ -8,16 +8,9 @@ root="$(cd "$(dirname "$0")/.." && pwd -P)"
 cd "$root"
 mkdir -p shared/generated
 
-# Rebuild the Blood binary only when missing or when the cat/main sources changed.
-if [ ! -x bin/HemoPaws ] || [ planner/cat.blood -nt bin/HemoPaws ] || [ planner/main.blood -nt bin/HemoPaws ]; then
-  ( cd planner && blood build planner.main --release -o "$root/bin/HemoPaws.new" )
-  mv -f bin/HemoPaws.new bin/HemoPaws
-fi
-
-# The Blood entry point renders the 680x680 logical stage into a 512x512 PNG
-# (coat 10 Clove, hat 10 Clove Mask, Bell collar, no props, awake pose, t=1.3s).
-HEMOPAWS_RENDER_ICON=1 ./bin/HemoPaws
-
+# Canonical 512x512 classic tuxedo cat artwork (Patchwork Spook, Beret,
+# Bell collar, keyboard and mouse, awake pose).
+cp -f shared/classic-cat.png icon.png
 cp -f icon.png browser-extension/cat.png
 cp -f icon.png shared/generated/hero.png
 cp -f icon.png shared/generated/icon.png
@@ -28,21 +21,25 @@ size=$(wc -c < icon.png | tr -d ' ')
 cat > shared/generated/manifest.json <<JSON
 {
   "name": "Moonlit Marrow",
-  "generator": "tools/asset-gen.sh (Blood, hp_draw)",
-  "source": "planner/cat.blood",
+  "generator": "tools/asset-gen.sh (classic cat artwork)",
+  "source": "shared/classic-cat.png",
   "render": {
     "stage": "680x680 logical, letterboxed",
     "pixels": "512x512",
-    "coat": 1,
-    "coat_name": "Clove",
-    "hat": 0,
+    "coat": 3,
+    "coat_name": "Patchwork Spook",
+    "hat": 5,
+    "hat_name": "Beret",
     "glasses": 0,
     "neck": 1,
-    "props": 0,
+    "neck_name": "Bell",
+    "props": 3,
+    "props_name": "Keyboard, Mouse",
     "pose": 0,
     "ms": 1300
   },
   "assets": {
+    "shared/classic-cat.png": { "role": "Canonical classic cat artwork", "sha256": "$sha", "bytes": $size },
     "icon.png": { "role": "Linux/Windows/Android app icon", "sha256": "$sha", "bytes": $size },
     "browser-extension/cat.png": { "role": "Browser extension cat", "sha256": "$sha", "bytes": $size },
     "shared/generated/hero.png": { "role": "Shared hero render", "sha256": "$sha", "bytes": $size },
