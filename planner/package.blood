@@ -1,0 +1,9 @@
+Package {
+    name: "planner"
+    version: "0.1.0"
+    entry: "planner.main"
+    ffi: Ffi {
+        symbols: ["hp_*", "cairo_*", "gtk_*", "g_*", "sqlite3_*", "time", "getenv", "sin", "cos", "pow", "exp"]
+        linux: Link { lib_dirs: ["native"], libs: ["hpgtk", "ayatana-appindicator3", "pulse-simple", "gio-2.0", "X11", "Xss", "gtk-3", "gdk-3", "gobject-2.0", "glib-2.0", "cairo", "sqlite3", "gtk-layer-shell", "m"] }
+    }
+}

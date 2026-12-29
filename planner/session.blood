@@ -1,0 +1,153 @@
+namespace planner
+
+struct Session {
+    kind: i32 = 0
+    seconds: i32 = 1500
+    running: i32 = 0
+    anchor: i32 = 0
+    fraction: i32 = 0
+    guard: i32 = -1
+    pending: i32 = 0
+}
+
+fn update_guard(mut s: Session) needs { Desktop } {
+    let active=guard_enabled(Desktop.get(63),s.running,if s.kind == 0 { 1 } else { 0 })
+    if active != s.guard {
+        Desktop.publish(active,64)
+        if active == 1 { log_event(16) }
+        else if s.guard == 1 { log_event(17) }
+        s.guard=active
+    }
+}
+
+fn refresh_timer(mut s: Session) needs { Desktop } {
+    if s.kind == 0 { Desktop.timer(13,c"Focus",s.seconds) }
+    else if s.kind == 1 { Desktop.timer(13,c"Break",s.seconds) }
+    else { Desktop.timer(13,c"Long break",s.seconds) }
+    if s.running == 1 {
+        Desktop.text(1,c"Pause")
+        Desktop.timer(14,c"Pause",s.seconds)
+    } else {
+        Desktop.text(1,c"Start")
+        Desktop.timer(14,c"Start",s.seconds)
+    }
+    update_guard(mut s)
+}
+
+fn save_time(mut s: Session) needs { Desktop } {
+    if s.pending > 0 {
+        execute(c"INSERT INTO daily(day,seconds) VALUES(date('now','localtime'),?1) ON CONFLICT(day) DO UPDATE SET seconds=seconds+excluded.seconds",s.pending,0)
+        s.pending=0
+        week()
+    }
+}
+
+fn reset_clock(mut s: Session) needs { Desktop } {
+    s.running=0
+    s.seconds=Desktop.get(68+s.kind)*60
+    s.fraction=0
+    save_time(mut s)
+}
+
+fn advance(mut s: Session, mut m: Mixer, finished: i32, now: i32) needs { Desktop } {
+    let focusing: i32 = if s.kind == 0 { 1 } else { 0 }
+    if finished == 1 {
+        if focusing == 1 {
+            execute(c"INSERT INTO daily(day,rounds) VALUES(date('now','localtime'),1) ON CONFLICT(day) DO UPDATE SET rounds=rounds+1",0,0)
+            log_event(8)
+        } else { log_event(9) }
+        if Desktop.get(74) == 1 { play_effect(mut m,740,16) }
+    } else { log_event(7) }
+    let rounds=Desktop.sql(c"SELECT rounds FROM daily WHERE day=date('now','localtime')",0,0)
+    s.kind=phase(focusing,finished,rounds,Desktop.get(71))
+    reset_clock(mut s)
+    if finished == 1 && (focusing == 1 || Desktop.get(73) == 1) {
+        s.running=1
+        s.anchor=now
+    }
+    if finished == 1 && focusing == 1 && Desktop.get(72) == 0 {
+        if rounds%3 == 0 { Desktop.notice(c"Rest your eyes. Look at something far away.") }
+        else if rounds%3 == 1 { Desktop.notice(c"Time to stretch your shoulders and stand up.") }
+        else { Desktop.notice(c"Take a short walk and get a glass of water.") }
+    }
+    week()
+}
+
+fn tick(mut s: Session, mut m: Mixer, now: i32) needs { Desktop } {
+    if s.running == 0 { return }
+    let elapsed=(now-s.anchor)/1000
+    if elapsed < 1 { return }
+    s.anchor+=elapsed*1000
+    let next=left(s.seconds,elapsed)
+    if s.kind == 0 { s.pending+=s.seconds-next }
+    s.seconds=next
+    if s.pending >= 10 { save_time(mut s) }
+    if next == 0 { advance(mut s,mut m,1,now) }
+    refresh_timer(mut s)
+}
+
+fn respond(id: i32,mut s: Session,mut m: Mixer,now: i32) needs { Desktop } {
+    if id == 1 || id == 14 {
+        if s.running == 1 {
+            s.running=0
+            s.fraction=now-s.anchor
+            save_time(mut s)
+            log_event(4)
+        } else {
+            s.running=1
+            s.anchor=now-s.fraction
+            log_event(3)
+            if s.kind == 0 && Desktop.sql(c"SELECT count(*) FROM tasks WHERE done IS NULL",0,0) == 0 { Desktop.focus_task() }
+        }
+    } else if id == 2 {
+        reset_clock(mut s)
+        log_event(5)
+    } else if id == 3 { advance(mut s,mut m,0,now) }
+    else if id == 5 || id == 6 {
+        if id == 5 && s.seconds <= 10740 { s.seconds+=60 }
+        if id == 6 && s.seconds > 60 { s.seconds-=60; if s.seconds < 60 { s.seconds=60 } }
+        log_event(6)
+    } else if id == 7 {
+        if Desktop.get(74) == 1 { play_effect(mut m,52,45) }
+    } else if id == 8 {
+        // Cat/tray entry click: one short mew chirp, independent of key-sound mode.
+        m.chirp_left=8
+        m.chirp_frame=0
+        Desktop.show(10,1)
+    }
+    else if id == 15 { Desktop.focus_task() }
+    else if id == 9 { Desktop.show(10,0) }
+    else if id == 24 || (id >= 26 && id <= 29) { task_action(id) }
+    else if id == 33 { week() }
+    else if id == 38 || id == 39 || id == 50 { preset(id) }
+    else if (id >= 40 && id <= 49) || id == 63 || (id >= 68 && id <= 74) {
+        persist_setting(id)
+        if id == 68+s.kind && s.running == 0 { reset_clock(mut s) }
+    } else if id == 64 || id == 65 || id == 85 {
+        execute(c"INSERT OR REPLACE INTO guard VALUES(1,?2)",0,64)
+        if id == 85 { Desktop.set(63,1) }
+        Desktop.publish(s.guard,64)
+        log_event(15)
+    } else if id == 88 {
+        Desktop.copy_folder()
+        Desktop.text(88,c"Copied folder path")
+    } else if id >= 90 && id <= 92 {
+        if id == 90 { Desktop.position(32767,26) }
+        if id == 91 { Desktop.position(26,26) }
+        execute(c"INSERT OR REPLACE INTO preferences VALUES(90,?1)",Desktop.gap(0),0)
+        execute(c"INSERT OR REPLACE INTO preferences VALUES(91,?1)",Desktop.gap(1),0)
+        log_event(14)
+    } else if id == 77 || id == 78 { audit_view() }
+    refresh_timer(mut s)
+}
+
+fn guard_status(s:Session) needs { Desktop } {
+    let connected=Desktop.connection()
+    if connected == -1 { Desktop.text(86,c"Port 8765 unavailable. Close the other guard service and restart.") }
+    else if connected == -2 { Desktop.text(86,c"Save a valid domain first.") }
+    else if connected == 1 { Desktop.text(86,c"Extension connected") }
+    else { Desktop.text(86,c"No extension signal. Open a regular web page with the extension enabled.") }
+    if Desktop.get(63) == 0 { Desktop.text(87,c"Guard is off. Saving sites alone does not enable it.") }
+    else if s.guard == 0 { Desktop.text(87,c"Ready. Start a focus timer to cover matching pages.") }
+    else { Desktop.text(87,c"Focus is running. Connected browsers receive your saved rules.") }
+}

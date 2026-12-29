@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Original companion and HemoPaws · comparison</title>
+<style>
+  :root {
+    --ink: #121116;
+    --surface: #1c1a22;
+    --surface-2: #17151c;
+    --text: #ece4d4;
+    --text-dim: #b9b0a1;
+    --muted: #857d70;
+    --line: #302b36;
+    --oxblood: #8e2f3f;
+    --amber: #d99a4e;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--ink); }
+  body {
+    margin: 0; padding: 56px 24px 72px;
+    background: var(--ink); color: var(--text);
+    font: 16px/1.6 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+  }
+  main { max-width: 960px; margin: 0 auto; }
+  .brand {
+    display: inline-flex; align-items: center; gap: 8px;
+    margin: 0 0 22px;
+    font: 600 12px/1 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    letter-spacing: 0.14em; text-transform: uppercase; color: var(--oxblood);
+  }
+  .brand::before {
+    content: ""; width: 7px; height: 7px; border-radius: 50%;
+    background: var(--oxblood); flex: none;
+  }
+  h1 {
+    margin: 0 0 12px; font-size: clamp(32px, 5vw, 46px); line-height: 1.1;
+    font-weight: 500; letter-spacing: -0.015em;
+  }
+  h2 {
+    margin: 48px 0 14px; font-size: 15px;
+    font: 600 12px/1 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted);
+  }
+  .lede { max-width: 64ch; margin: 0; color: var(--text-dim); font-size: 18px; }
+  .meta {
+    margin: 18px 0 0; font: 12px/1.5 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    color: var(--muted); letter-spacing: 0.02em;
+  }
+  .scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+  table { width: 100%; min-width: 620px; border-collapse: collapse; table-layout: fixed; }
+  th, td {
+    padding: 14px 18px; text-align: left; vertical-align: top;
+    border-bottom: 1px solid var(--line); overflow-wrap: anywhere;
+  }
+  tbody tr:last-child td { border-bottom: 0; }
+  thead th {
+    background: var(--surface-2); color: var(--text);
+    font: 600 12px/1.3 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    letter-spacing: 0.1em; text-transform: uppercase;
+  }
+  thead th:first-child, td:first-child { width: 22%; }
+  td:first-child { color: var(--text-dim); font-size: 15px; }
+  tbody th {
+    padding: 14px 18px; text-align: left; vertical-align: top; font-weight: 400;
+    color: var(--text-dim); font-size: 15px;
+  }
+  .pill {
+    display: inline-block; margin: 0 0 6px; padding: 2px 8px; border-radius: 999px;
+    font: 600 10px/1.6 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    border: 1px solid var(--line); color: var(--text-dim);
+  }
+  .pill.live { color: var(--amber); border-color: #5a4528; }
+  .pill.pending { color: var(--muted); border-style: dashed; }
+  .note { margin: 6px 0 0; font-size: 14px; color: var(--text-dim); }
+  .limits { margin: 0; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+  .limits li { padding: 14px 18px; border-bottom: 1px solid var(--line); color: var(--text-dim); }
+  .limits li:last-child { border-bottom: 0; }
+  .limits strong { color: var(--text); font-weight: 500; }
+  .source {
+    margin: 40px 0 0; padding-top: 18px; border-top: 1px solid var(--line);
+    font-size: 14px; color: var(--muted);
+  }
+  a { color: var(--text); text-decoration-color: var(--oxblood); text-underline-offset: 3px; }
+  a:hover { color: var(--amber); }
+  a:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; border-radius: 3px; }
+  @media (max-width: 640px) { body { padding: 36px 16px 52px; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="brand">HemoPaws</div>
+  <h1>Original companion and HemoPaws</h1>
+  <p class="lede">Two focus timers with a desk cat. HemoPaws is a local Linux preview build; the original companion is a paid product. They overlap on focus sessions, tasks, audio and a guard that covers distracting sites, and differ in platform reach and polish.</p>
+  <p class="meta">29 December 2026 · Public feature list and local Linux build · original companion was not independently tested</p>
+
+  <h2>Platform status</h2>
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr><th>Platform</th><th>original companion</th><th>HemoPaws</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">Linux</th>
+          <td>
+            <span class="pill pending">Not offered</span>
+            <p class="note">original companion publicly lists macOS and Windows only.</p>
+          </td>
+          <td>
+            <span class="pill live">Preview build</span>
+            <p class="note">x86-64, Wayland and X11, built and tested locally. Wayland overlay needs a compositor with layer-shell; X11 uses an always-on-top window.</p>
+          </td>
+        </tr>
+        <tr>
+          <th scope="row">Android</th>
+          <td>
+            <span class="pill pending">Not listed</span>
+            <p class="note">No Android version on original companion product page.</p>
+          </td>
+          <td>
+            <span class="pill pending">Pending</span>
+            <p class="note">Not built or verified. No Android artifact or test evidence in this repository.</p>
+          </td>
+        </tr>
+        <tr>
+          <th scope="row">Windows</th>
+          <td>
+            <span class="pill live">Offered</span>
+            <p class="note">Listed by original companion as a supported platform. Not independently tested here.</p>
+          </td>
+          <td>
+            <span class="pill pending">Pending</span>
+            <p class="note">Not built or verified. No Windows artifact or test evidence in this repository.</p>
+          </td>
+        </tr>
+        <tr>
+          <th scope="row">macOS</th>
+          <td>
+            <span class="pill live">Offered</span>
+            <p class="note">Listed by original companion as a supported platform. Not independently tested here.</p>
+          </td>
+          <td>
+            <span class="pill pending">Not offered</span>
+            <p class="note">No macOS build or plan in this repository.</p>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Features</h2>
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr><th>Feature</th><th>original companion</th><th>HemoPaws</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Access</th><td>Menu bar or tray</td><td>Waybar tray and desktop launcher</td></tr>
+        <tr><th scope="row">Cat</th><td>10 coats, outfits and desk items</td><td>10 coats, outfits and desk items drawn in Blood</td></tr>
+        <tr><th scope="row">Typing</th><td>Paw tap for each key</td><td>Reacts to input activity, including mouse movement</td></tr>
+        <tr><th scope="row">Timer</th><td>Adjustable focus and nap breaks</td><td>Drag or scroll, short and long breaks, auto-resume</td></tr>
+        <tr><th scope="row">Tasks</th><td>Pick any task, sticky note, auto-advance</td><td>Rotate the queue, sticky note, auto-advance</td></tr>
+        <tr><th scope="row">History</th><td>Weekly review and streaks</td><td>Seven-day review, streaks and searchable IST audit log</td></tr>
+        <tr><th scope="row">Audio</th><td>Nature recordings, noise and mixes</td><td>11 synthesized channels, two presets and custom mix</td></tr>
+        <tr>
+          <th scope="row">Focus guard</th>
+          <td>Closes distracting tabs</td>
+          <td>Browser extension covers distracting pages, or optionally closes newly opened matching tabs. A live browser test is still pending.</td>
+        </tr>
+        <tr><th scope="row">Storage</th><td>Not verified here</td><td>Local only: tasks, sessions, sounds, guard rules and audit log stay on this machine</td></tr>
+        <tr><th scope="row">Distribution</th><td>Paid product from $9</td><td>Local preview, no licensing or updater</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Limits and caveats</h2>
+  <ul class="limits">
+    <li><strong>HemoPaws is Linux-only today.</strong> The desktop app is an x86-64 preview build. Android and Windows are pending and have no verified implementation or test evidence in this repository.</li>
+    <li><strong>HemoPaws needs a desktop session.</strong> It relies on GTK 3, a system tray host and compositor support; Wayland overlays depend on layer-shell, and X11 falls back to an always-on-top window.</li>
+    <li><strong>Guard is a focus aid, not a security boundary.</strong> It covers matching pages only while Guard is enabled and a focus session is running. Private windows are uncovered until the extension is explicitly allowed there. Other browsers, apps and stores are not covered.</li>
+    <li><strong>Guard live browser verification is pending.</strong> Only the local Linux build, unit tests and smoke checks are evidenced here.</li>
+    <li><strong>No licensing, updater or packaged installer</strong> is included in the HemoPaws preview.</li>
+    <li><strong>original companion details come from its public product page</strong> and were not independently tested for this comparison.</li>
+  </ul>
+
+  <p class="source">Sources: <a href="">original companion product page</a>; HemoPaws local build and README. Last updated 29 December 2026.</p>
+</main>
+</body>
+</html>

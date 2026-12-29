@@ -1,0 +1,51 @@
+namespace planner
+
+fn streak(days: [u8]) -> i32 {
+    let count = days.len()
+    if count == 0 { return 0 }
+
+    // A completed day today starts the streak at index zero. Otherwise allow
+    // the streak to continue from yesterday, but only when yesterday is set.
+    let first = if days[0] == 1 { 0 } else { 1 }
+    if first >= count || days[first] != 1 { return 0 }
+
+    let total = 0
+    let index = first
+    while index < count {
+        if days[index] != 1 { return total }
+        total = total + 1
+        index = index + 1
+    }
+    total
+}
+
+@export("hp_streak")
+pub fn task_streak(days: [u8]) -> i32 {
+    streak(days)
+}
+
+fn pick_index(index: i32, pick: i32) -> i32 {
+    if index < 0 || pick < 0 { return -1 }
+    if index < pick { return index }
+    index + 1
+}
+
+@export("hp_pick_index")
+pub fn task_pick_index(index: i32, pick: i32) -> i32 {
+    pick_index(index, pick)
+}
+
+test "streak starts today or carries from yesterday" {
+    assert streak([1, 1, 1, 0]) == 3
+    assert streak([0, 1, 1, 0]) == 2
+    assert streak([0, 0, 1]) == 0
+    assert streak([]) == 0
+}
+
+test "picked queue position maps around removed item" {
+    assert pick_index(0, 2) == 0
+    assert pick_index(1, 2) == 1
+    assert pick_index(2, 2) == 3
+    assert pick_index(4, 2) == 5
+    assert pick_index(-1, 2) == -1
+}

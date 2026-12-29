@@ -1,0 +1,174 @@
+namespace planner
+
+extern service Desktop {
+    fn position(x:i32,y:i32) = "hp_position"
+    fn gap(vertical:i32) -> i32 = "hp_gap"
+    fn connection() -> i32 = "hp_connection"
+    fn resume_seconds() -> i32 = "hp_resume_seconds"
+    fn copy_folder() = "hp_copy_folder"
+    fn open() -> i32 = "hp_open"
+    fn icon_mode() -> i32 = "hp_icon_mode"
+    fn png(cr: u64) -> i32 = "hp_png"
+    fn close() = "hp_close"
+    fn smoke() -> i32 = "hp_smoke"
+    fn widget(id: i32, parent: i32, kind: i32, caption: std.ffi.CStr) = "hp_widget"
+    fn style(id: i32, name: std.ffi.CStr) = "hp_style"
+    fn css(css: std.ffi.CStr) = "hp_css"
+    fn attach(main_id: i32, pet: i32, note: i32, clock: i32) = "hp_attach"
+    fn show(id: i32, visible: i32) = "hp_show"
+    fn get(id: i32) -> i32 = "hp_get"
+    fn set(id: i32, value: i32) = "hp_set"
+    fn text(id: i32, caption: std.ffi.CStr) = "hp_text"
+    fn timer(id: i32, mode: std.ffi.CStr, seconds: i32) = "hp_timer"
+    fn poll() -> i32 = "hp_poll"
+    fn now() -> i32 = "hp_now"
+    fn pose() -> i32 = "hp_pose"
+    fn canvas(w: i32, h: i32) -> u64 = "hp_canvas"
+    fn present(cr: u64) = "hp_present"
+    fn sql(query: std.ffi.CStr, arg: i32, entry: i32) -> i32 = "hp_sql"
+    fn list(id: i32, query: std.ffi.CStr, arg: i32) = "hp_list"
+    fn room() -> i32 = "hp_room"
+    fn push(samples: [i16]) = "hp_push"
+    fn publish(active: i32, id: i32) = "hp_publish"
+    fn disconnect() = "hp_web_stop"
+    fn notice(message: std.ffi.CStr) = "hp_notice"
+    fn focus_task() = "hp_focus_task"
+    fn key_mask() -> i64 = "hp_key_mask"
+    fn evdev() -> i32 = "hp_evdev"
+    fn mouse_down() -> i32 = "hp_mouse_down"
+    fn gaze_x() -> i32 = "hp_gaze_x"
+    fn gaze_y() -> i32 = "hp_gaze_y"
+    fn local_time() -> i32 = "hp_local_time"
+}
+
+fn setting(id: i32, fallback: i32) needs { Desktop } {
+    let saved = Desktop.sql(c"SELECT value+1 FROM preferences WHERE id=?1",id,0)
+    Desktop.set(id, if saved == 0 { fallback } else { saved-1 })
+}
+
+fn setup_ui() needs { Desktop } {
+    Desktop.css(c"/* Moonlit Marrow: ink/soot neutrals with one oxblood accent. */ window, notebook, viewport, stack {background:#121116;color:#ece4d4;} label {color:#b9b0a1;} button, entry, spinbutton {background:#26232d;border:1px solid #3a3540;border-radius:9px;padding:8px 12px;min-height:18px;color:#ece4d4;box-shadow:none;text-shadow:none;outline-color:#8e2f3f;} button:hover {background:#322e3a;border-color:#4a4452;} button:active, button:checked {background:#1c1a22;border-color:#8e2f3f;} button:disabled {color:#857d70;background:#1c1a22;} entry:focus, spinbutton:focus {border-color:#8e2f3f;} entry selection {background:#8e2f3f;color:#ece4d4;} spinbutton button {padding:4px 8px;border-radius:8px;} #pet {background:transparent;} #primary {background:#ece4d4;border-color:#ece4d4;color:#121116;font-weight:bold;} #primary:hover {background:#f6efe1;border-color:#f6efe1;} #primary:active {background:#d6cebe;border-color:#d6cebe;} #banner {font:bold 32px monospace;color:#ece4d4;} #note {background:#1c1a22;border:1px solid #8e2f3f;border-radius:9px;padding:8px 12px;} #note label {color:#b9b0a1;} #headline {font:bold 17px sans-serif;color:#ece4d4;} notebook header {background:#1c1a22;border-bottom:1px solid #2c2833;} notebook tab {padding:8px 12px;border-radius:8px;color:#857d70;border:0;background:transparent;box-shadow:none;} notebook tab:hover {color:#b9b0a1;} tab:checked {background:#26232d;color:#ece4d4;border-bottom:2px solid #8e2f3f;} check, radio {background:#26232d;border:1px solid #4a4452;} check:checked, radio:checked {background:#8e2f3f;border-color:#8e2f3f;color:#ece4d4;} scale trough {background:#26232d;border-radius:8px;min-height:4px;} scale highlight {background:#ece4d4;border-radius:8px;} scale slider {background:#ece4d4;border:0;border-radius:8px;box-shadow:none;} scrollbar {background:transparent;border:0;} scrollbar slider {background:#3a3540;border-radius:8px;min-width:6px;min-height:6px;} tooltip, tooltip.background {background:#1c1a22;color:#ece4d4;border:1px solid #3a3540;} menu, menuitem {background:#1c1a22;color:#ece4d4;} menuitem:hover {background:#26232d;} ")
+    Desktop.widget(10,0,0,c"HemoPaws")
+    Desktop.widget(11,0,0,c"HemoPaws companion")
+    Desktop.style(11,c"pet")
+    Desktop.widget(16,11,1,c"")
+    Desktop.widget(15,16,3,c"Choose a task")
+    Desktop.style(15,c"note")
+    Desktop.widget(17,16,10,c"")
+    Desktop.widget(18,16,2,c"")
+    Desktop.widget(14,18,3,c"Start")
+    Desktop.style(14,c"primary")
+    Desktop.widget(8,18,3,c"Menu")
+    Desktop.widget(19,10,1,c"")
+    Desktop.widget(20,19,2,c"")
+    Desktop.widget(21,20,4,c"  HemoPaws")
+    Desktop.style(21,c"headline")
+    Desktop.widget(9,20,3,c"Hide")
+    Desktop.widget(99,20,3,c"Quit")
+    Desktop.widget(12,19,6,c"")
+    Desktop.widget(22,12,7,c"Focus")
+    Desktop.widget(13,22,4,c"")
+    Desktop.style(13,c"banner")
+    Desktop.widget(23,22,2,c"")
+    Desktop.widget(1,23,3,c"Start")
+    Desktop.style(1,c"primary")
+    Desktop.widget(2,23,3,c"Reset")
+    Desktop.widget(3,23,3,c"Skip")
+    Desktop.widget(5,23,3,c"+1 min")
+    Desktop.widget(6,23,3,c"−1 min")
+    Desktop.widget(24,22,5,c"Add a task and press Enter")
+    Desktop.widget(25,22,2,c"")
+    Desktop.widget(26,25,3,c"Add")
+    Desktop.widget(27,25,3,c"Finish current")
+    Desktop.widget(28,25,3,c"Next task")
+    Desktop.widget(29,25,3,c"Remove")
+    Desktop.widget(30,22,4,c"")
+    Desktop.widget(31,12,7,c"Week")
+    Desktop.widget(84,31,4,c"")
+    Desktop.widget(32,31,4,c"")
+    Desktop.widget(33,31,8,c"Today|Yesterday|2 days ago|3 days ago|4 days ago|5 days ago|6 days ago")
+    Desktop.set(33,0)
+    Desktop.widget(34,31,4,c"")
+    Desktop.widget(35,12,7,c"Cat")
+    Desktop.widget(40,35,8,c"Black|Ginger|Grey tabby|Tuxedo|White|Siamese|Russian Blue|Calico|Tortoiseshell|Fluffy")
+    Desktop.widget(41,35,8,c"No hat|Beanie|Top hat|Party hat|Crown|Beret|Wizard")
+    Desktop.widget(42,35,8,c"No glasses|Round|Heart|Sunglasses|Star")
+    Desktop.widget(43,35,8,c"No collar|Bell|Bow tie|Scarf|Bandana")
+    Desktop.widget(44,35,9,c"Keyboard")
+    Desktop.widget(45,35,9,c"Mouse")
+    Desktop.widget(46,35,9,c"Clock")
+    Desktop.widget(47,35,9,c"React to input activity")
+    Desktop.widget(48,35,8,c"Small|Medium|Large")
+    Desktop.widget(49,35,8,c"Silent keys|Soft keys|Clicky keys|Wooden keys")
+    setting(40,1)
+    setting(41,0)
+    setting(42,0)
+    setting(43,0)
+    setting(44,1)
+    setting(45,1)
+    setting(46,1)
+    setting(47,1)
+    setting(48,1)
+    setting(49,0)
+    Desktop.widget(36,12,7,c"Sounds")
+    Desktop.widget(37,36,2,c"")
+    Desktop.widget(38,37,3,c"Rainy study")
+    Desktop.widget(39,37,3,c"Campfire")
+    Desktop.widget(50,37,3,c"Stop all")
+    let i: i32 = 0
+    while i < 11 {
+        Desktop.widget(110+i,36,2,c"")
+        Desktop.widget(130+i,110+i,4,c"")
+        Desktop.widget(51+i,110+i,12,c"")
+        i+=1
+    }
+    Desktop.text(130,c"Rain")
+    Desktop.text(131,c"Ocean")
+    Desktop.text(132,c"Wind")
+    Desktop.text(133,c"Thunder")
+    Desktop.text(134,c"Stream")
+    Desktop.text(135,c"Fire")
+    Desktop.text(136,c"Birds")
+    Desktop.text(137,c"Crickets")
+    Desktop.text(138,c"White")
+    Desktop.text(139,c"Pink")
+    Desktop.text(140,c"Brown")
+    Desktop.widget(62,12,7,c"Guard")
+    Desktop.widget(63,62,9,c"Cover distracting sites during focus")
+    setting(63,0)
+    Desktop.widget(64,62,5,c"example.com, example.org")
+    Desktop.list(64,c"SELECT sites FROM guard LIMIT 1",0)
+    Desktop.widget(65,62,3,c"Save sites")
+    Desktop.widget(85,62,3,c"Save sites and enable Guard")
+    Desktop.widget(86,62,4,c"")
+    Desktop.widget(87,62,4,c"")
+    Desktop.widget(66,62,4,c"In Brave, open brave://extensions and turn on Developer mode. Choose Load unpacked, select the copied folder, then reload the site. For private windows, enable Allow in Private under Details.")
+    Desktop.widget(88,62,3,c"Copy extension folder path")
+    Desktop.widget(89,35,4,c"Click the cat for controls. Hold to pet. Drag to move. Use the tray to hide or show it.")
+    Desktop.widget(90,35,3,c"Move cat to bottom left")
+    Desktop.widget(91,35,3,c"Move cat to bottom right")
+    Desktop.widget(67,12,7,c"Setup")
+    Desktop.widget(80,67,4,c"Focus minutes")
+    Desktop.widget(68,67,11,c"")
+    Desktop.widget(81,67,4,c"Break minutes")
+    Desktop.widget(69,67,11,c"")
+    Desktop.widget(82,67,4,c"Long break minutes")
+    Desktop.widget(70,67,11,c"")
+    Desktop.widget(83,67,4,c"Sessions before a long break")
+    Desktop.widget(71,67,11,c"")
+    Desktop.widget(72,67,9,c"Quiet breaks in the corner")
+    Desktop.widget(73,67,9,c"Automatically resume focus")
+    Desktop.widget(74,67,9,c"Purr and timer sounds")
+    setting(68,25)
+    setting(69,5)
+    setting(70,15)
+    setting(71,4)
+    setting(72,0)
+    setting(73,0)
+    setting(74,1)
+    Desktop.widget(75,12,7,c"Audit")
+    Desktop.widget(77,75,5,c"Filter events or date and press Enter")
+    Desktop.widget(78,75,3,c"Refresh log")
+    Desktop.widget(79,75,4,c"")
+    Desktop.attach(10,11,15,14)
+}

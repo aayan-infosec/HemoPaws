@@ -1,0 +1,214 @@
+namespace windows
+
+// HemoPaws for Windows: Blood owns the timer, phase, settings and reaction
+// logic; win32.c is a minimal Win32 bridge (layered cat overlay, tray, panel,
+// global input hooks, sound, audit file).
+
+extern service Desktop {
+    fn open() -> i32 = "hp_open"
+    fn close() = "hp_close"
+    fn poll() -> i32 = "hp_poll"
+    fn now() -> i32 = "hp_now"
+    fn get(id: i32) -> i32 = "hp_get"
+    fn set(id: i32, value: i32) = "hp_set"
+    fn status(kind: i32, seconds: i32, running: i32) = "hp_status"
+    fn task(name: std.ffi.CStr) = "hp_task"
+    fn draw(pose: i32, running: i32, size: i32, sound: i32) = "hp_draw"
+    fn sound(kind: i32) = "hp_sound"
+    fn audit(event: std.ffi.CStr) = "hp_audit"
+    fn idle_ms() -> i32 = "hp_idle_ms"
+    fn activity() -> i32 = "hp_activity"
+    fn position(corner: i32) = "hp_position"
+}
+
+struct Session {
+    kind: i32 = 0
+    seconds: i32 = 1500
+    running: i32 = 0
+    anchor: i32 = 0
+    fraction: i32 = 0
+    last_tap: i32 = 0
+}
+
+fn phase(focusing: i32, completed: i32, sessions: i32, interval: i32) -> i32 {
+    if focusing == 0 { return 0 }
+    if completed != 0 && interval > 0 && sessions % interval == 0 { return 2 }
+    1
+}
+
+fn left(duration: i32, elapsed: i32) -> i32 {
+    if elapsed >= duration { return 0 }
+    if elapsed < 0 { return duration }
+    duration - elapsed
+}
+
+test "long breaks require completed focus rounds" {
+    assert phase(1, 1, 4, 4) == 2
+    assert phase(1, 0, 4, 4) == 1
+    assert phase(0, 1, 4, 4) == 0
+    assert left(60, 61) == 0
+    assert left(60, -1) == 60
+}
+
+fn reset_clock(mut s: Session) needs { Desktop } {
+    s.running = 0
+    let minutes = Desktop.get(68 + s.kind)
+    s.seconds = if minutes < 1 { 25 } else { minutes * 60 }
+    s.fraction = 0
+}
+
+fn refresh(mut s: Session) needs { Desktop } {
+    Desktop.status(s.kind, s.seconds, s.running)
+}
+
+fn advance(mut s: Session, finished: i32, now: i32) needs { Desktop } {
+    let focusing: i32 = if s.kind == 0 { 1 } else { 0 }
+    if finished == 1 {
+        if focusing == 1 {
+            Desktop.audit(c"Focus completed")
+            Desktop.sound(2)
+        } else {
+            Desktop.audit(c"Break completed")
+            Desktop.sound(2)
+        }
+    } else {
+        Desktop.audit(c"Session skipped")
+    }
+    let rounds = Desktop.get(80)
+    let next_rounds = if finished == 1 { rounds + 1 } else { rounds }
+    Desktop.set(80, next_rounds)
+    s.kind = phase(focusing, finished, next_rounds, Desktop.get(71))
+    reset_clock(mut s)
+    if finished == 1 && focusing == 1 {
+        if Desktop.get(72) == 0 { Desktop.sound(3) }
+    }
+    if finished == 1 && (focusing == 1 || Desktop.get(73) == 1) {
+        s.running = 1
+        s.anchor = now
+    }
+    refresh(mut s)
+}
+
+fn tick(mut s: Session, now: i32) needs { Desktop } {
+    if s.running == 0 { return }
+    let elapsed = (now - s.anchor) / 1000
+    if elapsed < 1 { return }
+    s.anchor += elapsed * 1000
+    let next = left(s.seconds, elapsed)
+    s.seconds = next
+    if next == 0 {
+        advance(mut s, 1, now)
+    } else {
+        refresh(mut s)
+    }
+}
+
+fn toggle(mut s: Session, now: i32) needs { Desktop } {
+    if s.running == 1 {
+        s.running = 0
+        s.fraction = now - s.anchor
+        Desktop.audit(c"Timer paused")
+    } else {
+        s.running = 1
+        s.anchor = now - s.fraction
+        Desktop.audit(c"Timer started")
+    }
+    refresh(mut s)
+}
+
+fn respond(id: i32, mut s: Session, now: i32) needs { Desktop } {
+    if id == 1 || id == 14 {
+        toggle(mut s, now)
+    } else if id == 2 {
+        reset_clock(mut s)
+        Desktop.audit(c"Timer reset")
+    } else if id == 3 {
+        advance(mut s, 0, now)
+    } else if id == 5 || id == 6 {
+        let limit = Desktop.get(68 + s.kind) * 60
+        let next = s.seconds + if id == 5 { 60 } else { -60 }
+        if next >= 60 && next <= 10800 {
+            s.seconds = next
+            if s.running == 0 { s.fraction = 0 }
+            Desktop.set(68 + s.kind, (next + 59) / 60)
+            Desktop.audit(c"Timer adjusted")
+        }
+    } else if id == 4 {
+        // Hold-to-pet: purr-style soft tone, rate limited by the render loop.
+        Desktop.sound(1)
+        Desktop.audit(c"Cat petted")
+    } else if id == 8 {
+        Desktop.position(0)
+        Desktop.task(c"")
+    } else if id == 9 {
+        Desktop.set(92, 1)
+    } else if id >= 44 && id <= 49 || id == 63 || id >= 68 && id <= 74 {
+        Desktop.audit(c"Settings changed")
+        if id == 48 { Desktop.set(48, Desktop.get(48)) }
+    } else if id >= 90 && id <= 91 {
+        Desktop.position(id - 89)
+        Desktop.audit(c"Cat moved")
+    }
+    refresh(mut s)
+}
+
+fn pose_for(s: Session, idle: i32, active: i32) -> i32 {
+    if idle >= 180000 { return 2 }
+    if s.running == 1 && active == 0 && idle >= 30000 { return 2 }
+    if active == 1 { return 1 }
+    0
+}
+
+fn reacts() -> i32 needs { Desktop } {
+    if Desktop.get(47) == 0 { return 0 }
+    1
+}
+
+fn run() -> u8 needs { Desktop } {
+    if Desktop.open() == 0 { return 1 }
+    Desktop.audit(c"App opened")
+    let s = Session {}
+    let resumed = Desktop.get(79)
+    reset_clock(mut s)
+    if Desktop.get(74) == 1 && resumed > 0 && resumed <= s.seconds { s.seconds = resumed }
+    refresh(mut s)
+    let frame: i32 = -100
+    let active_until: i32 = -1000
+    while true {
+        let id = Desktop.poll()
+        let now = Desktop.now()
+        tick(mut s, now)
+        if id == 99 { break }
+        if id != 0 {
+            if id >= 44 && id <= 49 || id == 63 || id >= 68 && id <= 74 {
+                if (id == 47) { Desktop.audit(c"Input reaction changed") }
+            }
+            respond(id, mut s, now)
+        }
+        let active = Desktop.activity()
+        if active == 1 { active_until = now }
+        let idle = Desktop.idle_ms()
+        let active_now = if now - active_until < 900 && reacts() == 1 { 1 } else { 0 }
+        if now - frame >= 100 {
+            let pose = pose_for(s, idle, active_now)
+            Desktop.draw(pose, s.running, Desktop.get(48), Desktop.get(49))
+            if active_now == 1 && now - s.last_tap >= 150 && Desktop.get(49) > 0 {
+                let sound = Desktop.get(49)
+                Desktop.sound(if sound == 1 { 11 } else if sound == 2 { 12 } else if sound == 3 { 13 } else { 14 })
+                s.last_tap = now
+            }
+            frame = now
+        }
+    }
+    if Desktop.get(74) == 1 && s.running == 1 {
+        Desktop.set(79, s.seconds)
+        Desktop.set(80, Desktop.get(80))
+    }
+    Desktop.audit(c"App closed")
+    Desktop.close()
+    0
+}
+
+pub fn main() -> u8 {
+    provide { Desktop } { run() }
+}

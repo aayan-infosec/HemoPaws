@@ -1,0 +1,114 @@
+namespace planner
+
+struct InputState {
+    prev_mask: i64 = 0
+    prev_pose: i32 = 0
+    last_key_sound: i32 = -1000
+}
+
+fn key_tone(mode: i32) -> i32 {
+    if mode == 1 { 240 } else if mode == 2 { 1300 } else { 420 }
+}
+
+fn render(s: Session, mut m: Mixer, now: i32, mut inp: InputState) needs { Desktop, Cairo, Math } {
+    let raw=Desktop.pose()
+    let active=Desktop.get(47)
+    let ev=Desktop.evdev()
+    let mask: i64=if active == 1 && ev == 1 { Desktop.key_mask() } else { 0 }
+    let pose=raw
+    if active == 0 && pose == 1 { pose=0 }
+    if s.kind != 0 { pose=3 }
+    let sound=Desktop.get(49)
+    if sound > 0 && m.decay == 0 && active == 1 {
+        if ev == 1 {
+            // Evdev available: only a fresh real key-down produces a key sound.
+            let fresh=mask & ~inp.prev_mask
+            if fresh != 0 && now-inp.last_key_sound >= 90 {
+                play_effect(mut m,key_tone(sound),3)
+                inp.last_key_sound=now
+            }
+        } else if pose == 1 && inp.prev_pose != 1 && now-inp.last_key_sound >= 300 {
+            // No readable input devices: the idle pulse acts as a single key event.
+            play_effect(mut m,key_tone(sound),3)
+            inp.last_key_sound=now
+        }
+    }
+    inp.prev_mask=mask
+    inp.prev_pose=pose
+    let width=195+Desktop.get(48)*55
+    let height=width*3/4
+    let cr=Desktop.canvas(width,height)
+    let props=Desktop.get(44)+2*Desktop.get(45)+4*Desktop.get(76)
+    hp_draw(cr,width,height,Desktop.get(40),Desktop.get(41),Desktop.get(42),Desktop.get(43),props,pose,now)
+    Desktop.present(cr)
+}
+
+fn run() -> u8 needs { Desktop, Cairo, Math } {
+    if Desktop.icon_mode() == 1 {
+        let cr=Desktop.canvas(512,512)
+        hp_draw(cr,512,512,1,0,0,1,0,0,1300)
+        if Desktop.png(cr) != 0 { return 1 }
+        return 0
+    }
+    if Desktop.open() == 0 { return 1 }
+    schema()
+    setup_ui()
+    let s=Session {}
+    let m=Mixer {}
+    let inp=InputState {}
+    reset_clock(mut s)
+    let resumed=Desktop.resume_seconds()
+    if Desktop.smoke() == 0 && resumed > 0 && resumed <= s.seconds { s.seconds=resumed }
+    queue_view()
+    log_event(1)
+    refresh_timer(mut s)
+    let frame: i32 = -100
+    let smoke=Desktop.smoke()
+    if smoke == 1 {
+        Desktop.text(24,c"private test task")
+        task_action(24)
+        task_action(27)
+        Desktop.set(72,1)
+        Desktop.set(74,0)
+        s.seconds=1
+        respond(1,mut s,mut m,0)
+        tick(mut s,mut m,1000)
+        assert s.kind == 1 && s.running == 1
+        respond(2,mut s,mut m,1000)
+        assert s.running == 0
+    }
+    let last_status:i32 = -1000
+    let placed=false
+    while true {
+        let id=Desktop.poll()
+        let now=Desktop.now()
+        if !placed && now >= 170 {
+            let x=Desktop.sql(c"SELECT coalesce((SELECT value FROM preferences WHERE id=90),32767)",0,0)
+            let y=Desktop.sql(c"SELECT coalesce((SELECT value FROM preferences WHERE id=91),26)",0,0)
+            Desktop.position(x,y)
+            placed=true
+        }
+        tick(mut s,mut m,now)
+        if id == 99 || (smoke == 1 && now > 900) { break }
+        if id != 0 { respond(id,mut s,mut m,now) }
+        if now-last_status >= 800 || id != 0 {
+            guard_status(s)
+            last_status=now
+        }
+        if now-frame >= 66 {
+            render(s,mut m,now,mut inp)
+            frame=now
+        }
+        mix(mut m)
+    }
+    save_time(mut s)
+    if s.guard == 1 { log_event(17) }
+    log_event(2)
+    Desktop.disconnect()
+    Desktop.close()
+    0
+}
+
+pub fn main() -> u8 {
+    provide { Desktop, Cairo, Math } { run() }
+}

@@ -1,0 +1,210 @@
+namespace planner
+
+fn g_lower(c: u8) -> u8 {
+    if c >= 65 && c <= 90 { c + 32 } else { c }
+}
+
+fn g_space(c: u8) -> bool {
+    c == 32 || c == 9 || c == 10 || c == 13 || c == 11 || c == 12
+}
+
+fn g_sep(c: u8) -> bool {
+    g_space(c) || c == 44 || c == 59
+}
+
+// A rule or host is valid when it is a dot-separated hostname with 1..63
+// character alphanumeric/hyphen labels, at most 253 bytes total. A single
+// label is accepted only for localhost, so a stray word never matches a TLD.
+fn g_valid(d: [u8], start: u64, end: u64) -> bool {
+    if start >= end { return false }
+    let n = end - start
+    if n > 253 { return false }
+    let dots: u64 = 0
+    let label: u64 = 0
+    let hyphen = false
+    for i in start..end {
+        let c = g_lower(d[i])
+        if c == 46 {
+            if label == 0 || hyphen { return false }
+            dots += 1
+            label = 0
+            hyphen = false
+        } else if (c >= 97 && c <= 122) || (c >= 48 && c <= 57) {
+            label += 1
+            if label > 63 { return false }
+            hyphen = false
+        } else if c == 45 {
+            if label == 0 { return false }
+            label += 1
+            if label > 63 { return false }
+            hyphen = true
+        } else {
+            return false
+        }
+    }
+    if label == 0 || hyphen { return false }
+    if dots > 0 { return true }
+    if n != 9 { return false }
+    let word = b"localhost"
+    for i in 0..9 {
+        if g_lower(d[start + i]) != word[i] { return false }
+    }
+    true
+}
+
+fn g_equal_lower(a: [u8], a_start: u64, a_end: u64, b: [u8], b_start: u64, b_end: u64) -> bool {
+    let n = a_end - a_start
+    if n != b_end - b_start { return false }
+    for i in 0..n {
+        if g_lower(a[a_start + i]) != g_lower(b[b_start + i]) { return false }
+    }
+    true
+}
+
+// Compare one whitespace/comma/semicolon-delimited rule token against the
+// normalized host. The token may be a bare host, "*.host", a dotted suffix,
+// or a pasted URL; only its hostname is kept.
+fn g_rule(host: [u8], hs: u64, he: u64, rules: [u8], token_start: u64, token_end: u64) -> bool {
+    let rs = token_start
+    let re = token_end
+
+    // Drop an optional scheme.
+    if re > rs + 2 {
+        let k = rs
+        let found = false
+        while k + 2 < re && !found {
+            if rules[k] == 58 && rules[k + 1] == 47 && rules[k + 2] == 47 {
+                rs = k + 3
+                found = true
+            }
+            k += 1
+        }
+    }
+
+    // Authority ends at the path, query, or fragment.
+    let ae = re
+    let k = rs
+    let done = false
+    while k < re && !done {
+        let c = rules[k]
+        if c == 47 || c == 63 || c == 35 {
+            ae = k
+            done = true
+        }
+        k += 1
+    }
+
+    // Remove optional userinfo, then an optional port.
+    k = rs
+    while k < ae {
+        if rules[k] == 64 { rs = k + 1 }
+        k += 1
+    }
+    k = rs
+    let port_done = false
+    while k < ae && !port_done {
+        if rules[k] == 58 {
+            ae = k
+            port_done = true
+        }
+        k += 1
+    }
+
+    // Allow a leading "*." wildcard and surrounding dots.
+    if ae >= rs + 2 && rules[rs] == 42 && rules[rs + 1] == 46 { rs += 2 }
+    while rs < ae && rules[rs] == 46 { rs += 1 }
+    while ae > rs && rules[ae - 1] == 46 { ae -= 1 }
+
+    if !g_valid(rules, rs, ae) { return false }
+
+    let rule_len = ae - rs
+    let host_len = he - hs
+    if g_equal_lower(host, hs, he, rules, rs, ae) { return true }
+
+    // Subdomains match: "news.example.com" is covered by "example.com", while
+    // "notexample.com" is not.
+    if host_len > rule_len && host[he - rule_len - 1] == 46 {
+        return g_equal_lower(host, he - rule_len, he, rules, rs, ae)
+    }
+    false
+}
+
+@export("hp_matches")
+pub fn matches(host: [u8], rules: [u8]) -> i32 {
+    // Trim surrounding whitespace and trailing root dots from the host.
+    let hs: u64 = 0
+    let he = host.len()
+    while hs < he && g_space(host[hs]) { hs += 1 }
+    while he > hs && g_space(host[he - 1]) { he -= 1 }
+    while he > hs && host[he - 1] == 46 { he -= 1 }
+    if !g_valid(host, hs, he) { return 0 }
+
+    let i: u64 = 0
+    let n = rules.len()
+    while i < n {
+        while i < n && g_sep(rules[i]) { i += 1 }
+        if i >= n { break }
+        let start = i
+        while i < n && !g_sep(rules[i]) { i += 1 }
+        if g_rule(host, hs, he, rules, start, i) { return 1 }
+    }
+    0
+}
+
+@export("hp_guard")
+pub fn active_guard(enabled: i32, running: i32, focus: i32) -> i32 { guard_enabled(enabled,running,focus) }
+pub fn guard_enabled(enabled: i32, running: i32, focus: i32) -> i32 {
+    if enabled != 0 && running != 0 && focus != 0 { 1 } else { 0 }
+}
+
+test "hostname and subdomain matching" {
+    assert matches(b"example.com", b"example.com") == 1
+    assert matches(b"news.example.com", b"example.com") == 1
+    assert matches(b"a.b.example.com", b"example.com") == 1
+    assert matches(b"notexample.com", b"example.com") == 0
+    assert matches(b"example.com", b"news.example.com") == 0
+    assert matches(b"news.example.com", b"www.example.com") == 0
+}
+
+test "case, root dots, wildcards and pasted links are normalized" {
+    assert matches(b"News.Example.COM.", b"example.com") == 1
+    assert matches(b"example.com", b"https://EXAMPLE.com/path?x=1") == 1
+    assert matches(b"example.com", b"http://user@example.com:8080/a") == 1
+    assert matches(b"example.com", b"*.example.com") == 1
+    assert matches(b"example.com", b".example.com") == 1
+    assert matches(b"example.com", b"example.com.") == 1
+    assert matches(b"localhost", b"localhost:8000") == 1
+    assert matches(b"example.com", b"example.com#top") == 1
+}
+
+test "rules are a separated list and invalid entries are skipped" {
+    assert matches(b"reddit.com", b"bad host!, reddit.com; news.ycombinator.com") == 1
+    assert matches(b"news.ycombinator.com", b"bad host!\nnews.ycombinator.com") == 1
+    assert matches(b"example.com", b"bad_host!, not a site") == 0
+    assert matches(b"example.com", b"") == 0
+    assert matches(b"example.com", b" , ; \n") == 0
+}
+
+test "invalid hosts and rules never match" {
+    assert matches(b"com", b"com") == 0
+    assert matches(b"", b"example.com") == 0
+    assert matches(b"example.com", b"") == 0
+    assert matches(b"bad_host.com", b"bad_host.com") == 0
+    assert matches(b"-bad.com", b"-bad.com") == 0
+    assert matches(b"bad-.com", b"bad-.com") == 0
+    assert matches(b"example..com", b"example.com") == 0
+    assert matches(b"example.com", b"*example.com") == 0
+    assert matches(b"example.com", b"*") == 0
+    assert matches(b"example.com", b"http://") == 0
+    assert matches(b"example.com/path", b"example.com") == 0
+    assert matches(b"example.com", b"https://example.com@evil.org") == 0
+}
+
+test "guard is active only when enabled, running and focusing" {
+    assert guard_enabled(1, 1, 1) == 1
+    assert guard_enabled(0, 1, 1) == 0
+    assert guard_enabled(1, 0, 1) == 0
+    assert guard_enabled(1, 1, 0) == 0
+    assert guard_enabled(0, 0, 0) == 0
+    assert guard_enabled(-1, 2, 3) == 1
+}

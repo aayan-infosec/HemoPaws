@@ -1,0 +1,8 @@
+Package {
+    name: "hemopaws_android"
+    version: "0.1.0"
+    entry: "hemopaws_android.main"
+    ffi: Ffi {
+        symbols: ["hp_*"]
+    }
+}

@@ -1,0 +1,522 @@
+namespace planner
+
+// Procedural ambient channels for HemoPaws.
+//
+// hp_sample(channel, frame) returns signed 16-bit PCM at 22050 Hz.  Channels
+// use the mixer order: 0 rain, 1 ocean, 2 wind, 3 thunder, 4 stream, 5 fire,
+// 6 birds, 7 crickets, 8 audio_white, 9 pink, 10 brown.
+//
+// Every sound is synthesized from scratch, with no samples or tables.  The
+// loop is 24 seconds (529200 frames).  Noise comes from a stateless integer
+// hash, and every interpolation lattice divides the loop length, so wrapping
+// the frame index produces a seamless loop.
+
+const LOOP: i32 = 529200
+const SR: f64 = 22050.0
+const AUDIO_TAU: f64 = 6.283185307179586
+const AUDIO_PI: f64 = 3.141592653589793
+
+const SEED_RAIN: u32 = 0x1001u32
+const SEED_OCEAN: u32 = 0x2002u32
+const SEED_WIND: u32 = 0x3003u32
+const SEED_THUNDER: u32 = 0x4004u32
+const SEED_STREAM: u32 = 0x5005u32
+const SEED_FIRE: u32 = 0x6006u32
+const SEED_BIRDS: u32 = 0x7007u32
+const SEED_CRICKETS: u32 = 0x8008u32
+const SEED_WHITE: u32 = 0x9009u32
+const SEED_PINK: u32 = 0xA00Au32
+const SEED_BROWN: u32 = 0xB00Bu32
+
+// ---------------------------------------------------------------------------
+// Deterministic periodic noise
+// ---------------------------------------------------------------------------
+
+fn hashed(seed: u32, salt: u32, index: i32) -> u32 {
+    let x = seed ^ salt ^ index.to_u32().wrapping_mul(0x9E37_79B9u32)
+    let y = x ^ (x >> 16)
+    let z = y.wrapping_mul(0x7FEB_352Du32)
+    let w = z ^ (z >> 15)
+    let u = w.wrapping_mul(0x846C_A68Bu32)
+    u ^ (u >> 16)
+}
+
+/// Uniform value in [0, 1).
+fn unit(seed: u32, salt: u32, index: i32) -> f64 {
+    hashed(seed, salt, index).to_f64() / 4294967296.0
+}
+
+/// Uniform value in [-1, 1).
+fn rnd(seed: u32, salt: u32, index: i32) -> f64 {
+    unit(seed, salt, index) * 2.0 - 1.0
+}
+
+/// Phase in radians for a sine that completes `turns` cycles per loop.
+fn cycle(t: i32, turns: i32) -> f64 {
+    AUDIO_TAU * turns.to_f64() * t.to_f64() / LOOP.to_f64()
+}
+
+/// Smooth value noise on a lattice whose spacing divides LOOP, so it loops.
+fn value_noise(seed: u32, salt: u32, t: i32, spacing: i32) -> f64 {
+    let cells = LOOP / spacing
+    let cell = t / spacing
+    let frac = (t % spacing).to_f64() / spacing.to_f64()
+    let smooth = frac * frac * (3.0 - 2.0 * frac)
+    let a = rnd(seed, salt, cell % cells)
+    let b = rnd(seed, salt, (cell + 1) % cells)
+    a + (b - a) * smooth
+}
+
+/// Unfiltered audio_white noise in [-1, 1).
+fn audio_white(seed: u32, t: i32) -> f64 {
+    rnd(seed, 0x10u32, t)
+}
+
+/// Bright layer: audio_white noise plus three fast octaves.
+fn bright(seed: u32, t: i32) -> f64 {
+    0.44 * audio_white(seed, t)
+        + 0.32 * value_noise(seed, 0x21u32, t, 2)
+        + 0.25 * value_noise(seed, 0x22u32, t, 4)
+        + 0.18 * value_noise(seed, 0x23u32, t, 8)
+}
+
+/// Mid-band layer for surf, wind, water and fire bed.
+fn mid(seed: u32, t: i32) -> f64 {
+    0.40 * value_noise(seed, 0x31u32, t, 4)
+        + 0.33 * value_noise(seed, 0x32u32, t, 8)
+        + 0.26 * value_noise(seed, 0x33u32, t, 16)
+        + 0.19 * value_noise(seed, 0x34u32, t, 30)
+        + 0.14 * value_noise(seed, 0x35u32, t, 60)
+}
+
+/// Low, rolling layer.
+fn low(seed: u32, t: i32) -> f64 {
+    0.44 * value_noise(seed, 0x41u32, t, 60)
+        + 0.34 * value_noise(seed, 0x42u32, t, 120)
+        + 0.27 * value_noise(seed, 0x43u32, t, 240)
+        + 0.20 * value_noise(seed, 0x44u32, t, 490)
+        + 0.14 * value_noise(seed, 0x45u32, t, 980)
+}
+
+fn pink_noise(seed: u32, t: i32) -> f64 {
+    0.12 * audio_white(seed, t)
+        + 0.14 * value_noise(seed, 0x51u32, t, 2)
+        + 0.16 * value_noise(seed, 0x52u32, t, 4)
+        + 0.17 * value_noise(seed, 0x53u32, t, 8)
+        + 0.17 * value_noise(seed, 0x54u32, t, 16)
+        + 0.16 * value_noise(seed, 0x55u32, t, 30)
+        + 0.14 * value_noise(seed, 0x56u32, t, 60)
+        + 0.12 * value_noise(seed, 0x57u32, t, 120)
+        + 0.10 * value_noise(seed, 0x58u32, t, 240)
+}
+
+fn brown_noise(seed: u32, t: i32) -> f64 {
+    0.36 * value_noise(seed, 0x61u32, t, 30)
+        + 0.32 * value_noise(seed, 0x62u32, t, 60)
+        + 0.27 * value_noise(seed, 0x63u32, t, 120)
+        + 0.23 * value_noise(seed, 0x64u32, t, 240)
+        + 0.19 * value_noise(seed, 0x65u32, t, 490)
+        + 0.15 * value_noise(seed, 0x66u32, t, 980)
+        + 0.11 * value_noise(seed, 0x67u32, t, 1960)
+        + 0.08 * value_noise(seed, 0x68u32, t, 3920)
+}
+
+// ---------------------------------------------------------------------------
+// Weather
+// ---------------------------------------------------------------------------
+
+fn rain_drop(seed: u32, t: i32, slot: i32, start: i32) -> f64 {
+    let age = t - start
+    let dur = 130 + (unit(seed, 0x72u32, slot) * 620.0).to_i32()
+    if age < 0 || age >= dur {
+        return 0.0
+    }
+    let sec = age.to_f64() / SR
+    let dur_s = dur.to_f64() / SR
+    let freq = 760.0 + unit(seed, 0x73u32, slot) * 2200.0
+    let sweep = (unit(seed, 0x74u32, slot) - 0.5) * 0.24 * freq
+    let env = (-sec / (dur_s * 0.28)).exp()
+    let wave = (AUDIO_TAU * (freq * sec + 0.5 * sweep / dur_s * sec * sec)).sin()
+    let amp = 0.07 + unit(seed, 0x75u32, slot) * 0.29
+    amp * env * wave
+}
+
+fn rain(t: i32) -> f64 {
+    let seed = SEED_RAIN
+    let swell = 0.86 + 0.14 * (cycle(t, 2) + 1.3).sin()
+    let v = 0.60 * bright(seed, t) * swell
+    v += 0.12 * low(seed ^ 0x55u32, t)
+    let slots: i32 = 256
+    let slot_len = LOOP / slots
+    let slot = t / slot_len
+    let start = slot * slot_len + (unit(seed, 0x71u32, slot) * 1300.0).to_i32()
+    v += 1.35 * rain_drop(seed, t, slot, start)
+    1.10 * v
+}
+
+fn ocean(t: i32) -> f64 {
+    let seed = SEED_OCEAN
+    let l = 0.55 * value_noise(seed, 0x11u32, t, 120)
+        + 0.38 * value_noise(seed, 0x12u32, t, 240)
+        + 0.26 * value_noise(seed, 0x13u32, t, 490)
+        + 0.18 * value_noise(seed, 0x14u32, t, 980)
+    let m = 0.48 * value_noise(seed, 0x21u32, t, 8)
+        + 0.35 * value_noise(seed, 0x22u32, t, 16)
+        + 0.26 * value_noise(seed, 0x23u32, t, 30)
+        + 0.18 * value_noise(seed, 0x24u32, t, 60)
+    let foam = bright(seed ^ 0x0F0Fu32, t)
+    let angle = cycle(t, 3) + 0.7
+    let a = 0.5 + 0.5 * angle.cos()
+    let surge = a.pow(2.2)
+    let b = 0.5 + 0.5 * (angle - 0.55).cos()
+    let crest = b * b * b * b
+    let vary = 0.82 + 0.18 * (cycle(t, 1) + 2.1).cos()
+    let v = l * (0.38 + 0.62 * surge) * vary
+        + 0.62 * m * (0.12 + 0.88 * surge) * vary
+        + 0.58 * foam * crest * vary
+    0.62 * v
+}
+
+fn wind(t: i32) -> f64 {
+    let seed = SEED_WIND
+    let l = 0.55 * value_noise(seed, 0x51u32, t, 60)
+        + 0.38 * value_noise(seed, 0x52u32, t, 120)
+        + 0.26 * value_noise(seed, 0x53u32, t, 240)
+        + 0.17 * value_noise(seed, 0x54u32, t, 490)
+    let m = 0.46 * value_noise(seed, 0x61u32, t, 8)
+        + 0.34 * value_noise(seed, 0x62u32, t, 16)
+        + 0.25 * value_noise(seed, 0x63u32, t, 30)
+        + 0.18 * value_noise(seed, 0x64u32, t, 60)
+    let air = 0.20 * audio_white(seed ^ 0x7777u32, t)
+        + 0.35 * value_noise(seed, 0x71u32, t, 4)
+        + 0.28 * value_noise(seed, 0x72u32, t, 8)
+        + 0.22 * value_noise(seed, 0x73u32, t, 16)
+    let g1 = 0.5 + 0.5 * (cycle(t, 2) + 0.4).sin()
+    let g2 = 0.5 + 0.5 * (cycle(t, 3) + 1.7).sin()
+    let gust = 0.28 + 0.38 * g1.pow(1.5) + 0.34 * g2.pow(2.2)
+    let lift = (0.5 + 0.5 * (cycle(t, 1) + 2.3).sin()).pow(3.0)
+    let v = l * gust + 0.42 * m * gust * gust + 0.30 * air * lift * gust
+    0.85 * v
+}
+
+fn thunder(t: i32) -> f64 {
+    let seed = SEED_THUNDER
+    let slot_len = LOOP / 3
+    let slot = t / slot_len
+    let start = slot * slot_len + 1500 + (unit(seed, 0x11u32, slot) * 4500.0).to_i32()
+    let length = ((3.8 + unit(seed, 0x12u32, slot) * 1.8) * SR).to_i32()
+    let age = t - start
+    let v = 0.025 * low(seed ^ 0x0BADu32, t)
+    if age >= 0 && age < length {
+        let sec = age.to_f64() / SR
+        let decay = 1.15 + (slot % 3).to_f64() * 0.25 + unit(seed, 0x13u32, slot) * 0.35
+        let env = (1.0 - (-sec / 0.055).exp()) * (-sec / decay).exp()
+        let base = 0.50 * value_noise(seed, 0x21u32, t, 60)
+            + 0.36 * value_noise(seed, 0x22u32, t, 120)
+            + 0.27 * value_noise(seed, 0x23u32, t, 240)
+            + 0.19 * value_noise(seed, 0x24u32, t, 490)
+        let roll = 0.45 * value_noise(seed, 0x31u32, t, 16)
+            + 0.34 * value_noise(seed, 0x32u32, t, 30)
+            + 0.25 * value_noise(seed, 0x33u32, t, 60)
+        let crack = bright(seed ^ 0xABCDu32, t)
+        let rfreq = 2.4 + unit(seed, 0x14u32, slot) * 2.2
+        let rphase = unit(seed, 0x15u32, slot) * AUDIO_TAU
+        let rumble = 0.72 + 0.28 * (AUDIO_TAU * rfreq * sec + rphase).sin()
+        let grain = 0.80 + 0.20 * (AUDIO_TAU * 6.2 * sec + 1.0).sin()
+        let level = 0.78 + unit(seed, 0x16u32, slot) * 0.22
+        let body = base * env * rumble + 0.28 * roll * env * grain
+        let snap = 0.32 * crack * (-sec / 0.085).exp() * (1.0 - (-sec / 0.004).exp())
+        v += level * (body + snap)
+    }
+    1.30 * v
+}
+
+// ---------------------------------------------------------------------------
+// Water, fire and wildlife
+// ---------------------------------------------------------------------------
+
+fn stream_bubble(seed: u32, t: i32, slot: i32, start: i32) -> f64 {
+    let age = t - start
+    let dur = 550 + (unit(seed, 0xB2u32, slot) * 1350.0).to_i32()
+    if age < 0 || age >= dur {
+        return 0.0
+    }
+    let sec = age.to_f64() / SR
+    let dur_s = dur.to_f64() / SR
+    let u = sec / dur_s
+    let f0 = 315.0 + unit(seed, 0xB3u32, slot) * 1000.0
+    let f1 = f0 * (0.65 + unit(seed, 0xB4u32, slot) * 0.80)
+    let phase = AUDIO_TAU * (f0 * sec + 0.5 * (f1 - f0) / dur_s * sec * sec)
+    let sv = (AUDIO_PI * u).sin()
+    let env = sv * sv.abs().sqrt()
+    let amp = 0.07 + unit(seed, 0xB5u32, slot) * 0.27
+    amp * env * phase.sin()
+}
+
+fn stream(t: i32) -> f64 {
+    let seed = SEED_STREAM
+    let water = 0.25 * audio_white(seed ^ 0x5151u32, t)
+        + 0.42 * value_noise(seed, 0x21u32, t, 2)
+        + 0.34 * value_noise(seed, 0x22u32, t, 4)
+        + 0.27 * value_noise(seed, 0x23u32, t, 8)
+        + 0.20 * value_noise(seed, 0x24u32, t, 16)
+    let shimmer = 0.86 + 0.14 * (cycle(t, 5) + 0.3).sin()
+    let under = 0.50 * value_noise(seed, 0x31u32, t, 60)
+        + 0.36 * value_noise(seed, 0x32u32, t, 120)
+        + 0.27 * value_noise(seed, 0x33u32, t, 240)
+        + 0.18 * value_noise(seed, 0x34u32, t, 490)
+    let v = 0.56 * water * shimmer + 0.28 * under
+    let slots: i32 = 192
+    let slot_len = LOOP / slots
+    let slot = t / slot_len
+    let prev = if slot == 0 { slots - 1 } else { slot - 1 }
+    let st0 = slot * slot_len + (unit(seed, 0xB1u32, slot) * 1200.0).to_i32()
+    let st1 = prev * slot_len + (unit(seed, 0xB1u32, prev) * 1200.0).to_i32()
+    if slot == 0 {
+        st1 -= LOOP
+    }
+    v += 1.05 * stream_bubble(seed, t, slot, st0)
+    v += 1.05 * stream_bubble(seed, t, prev, st1)
+    1.02 * v
+}
+
+fn fire_crackle(seed: u32, t: i32, slot: i32, start: i32) -> f64 {
+    let age = t - start
+    let tau = 0.0012 + unit(seed, 0xA1u32, slot) * 0.0098
+    let hold = 5.0 + unit(seed, 0xA2u32, slot) * 6.0
+    let length = (tau * hold * SR).to_i32()
+    if age < 0 || age >= length {
+        return 0.0
+    }
+    let sec = age.to_f64() / SR
+    let env = (-sec / tau).exp()
+    let amp = (0.16 + unit(seed, 0xA3u32, slot) * 0.84).pow(1.6)
+    let burst = (0.70 * audio_white(seed ^ 0xAAu32, t)
+        + 0.40 * value_noise(seed ^ 0xABu32, 0x77u32, t, 2)) * env
+    if unit(seed, 0xA4u32, slot) < 0.35 {
+        let pop = 150.0 + unit(seed, 0xA5u32, slot) * 500.0
+        let phase = AUDIO_TAU * pop * sec + unit(seed, 0xA6u32, slot) * AUDIO_TAU
+        burst += 0.6 * phase.sin() * env
+    }
+    amp * burst
+}
+
+fn fire(t: i32) -> f64 {
+    let seed = SEED_FIRE
+    let flicker = (0.72 + 0.28 * (cycle(t, 3) + 0.6).sin())
+        * (0.85 + 0.15 * (cycle(t, 7) + 1.9).sin())
+    let bed = low(seed, t)
+    let v = 0.70 * bed * flicker
+        + 0.15 * mid(seed ^ 0x3333u32, t) * flicker
+    let slots: i32 = 192
+    let slot_len = LOOP / slots
+    let slot = t / slot_len
+    let prev = if slot == 0 { slots - 1 } else { slot - 1 }
+    let st0 = slot * slot_len + (unit(seed, 0xA0u32, slot) * 1400.0).to_i32()
+    let st1 = prev * slot_len + (unit(seed, 0xA0u32, prev) * 1400.0).to_i32()
+    if slot == 0 {
+        st1 -= LOOP
+    }
+    v += 0.82 * fire_crackle(seed, t, slot, st0)
+    v += 0.82 * fire_crackle(seed, t, prev, st1)
+    1.08 * v
+}
+
+fn bird_phrase(seed: u32, t: i32, slot: i32, start: i32) -> f64 {
+    let v = 0.0
+    let cursor = start + 300
+    let count = 1 + (hashed(seed, 0xB1u32, slot) % 5u32).to_i32()
+    for c64 in 0..5 {
+        let c = c64.to_i32()
+        if c < count {
+            let key = slot * 8 + c
+            let dur = 900 + (unit(seed, 0xB2u32, key) * 2300.0).to_i32()
+            let age = t - cursor
+            if age >= 0 && age < dur {
+                let dur_s = dur.to_f64() / SR
+                let sec = age.to_f64() / SR
+                let u = sec / dur_s
+                let f0 = 1688.0 + unit(seed, 0xB3u32, key) * 1515.0
+                let f1 = f0 * (0.62 + unit(seed, 0xB4u32, key) * 0.80)
+                let sweep = 0.5 * (f1 - f0) / dur_s * sec * sec
+                let wfreq = 28.0 + unit(seed, 0xB5u32, key) * 18.0
+                let phase = AUDIO_TAU * (f0 * sec + sweep)
+                    + 0.22 * (AUDIO_TAU * wfreq * sec + unit(seed, 0xB6u32, key) * AUDIO_TAU).sin()
+                let sv = (AUDIO_PI * u).sin()
+                let shape = 1.4 + unit(seed, 0xB7u32, key) * 1.2
+                let env = sv.pow(shape)
+                let tone = phase.sin() + 0.18 * (2.0 * phase + 0.4).sin()
+                let amp = (0.32 + unit(seed, 0xB8u32, key) * 0.58)
+                    * (0.72 + 0.28 * c.to_f64() / 4.0)
+                v += amp * env * tone
+            }
+            cursor += dur + 550 + (unit(seed, 0xB9u32, key) * 1550.0).to_i32()
+        }
+    }
+    v
+}
+
+fn birds(t: i32) -> f64 {
+    let seed = SEED_BIRDS
+    let breeze = 0.50 * value_noise(seed, 0x21u32, t, 60)
+        + 0.36 * value_noise(seed, 0x22u32, t, 120)
+        + 0.27 * value_noise(seed, 0x23u32, t, 240)
+        + 0.18 * value_noise(seed, 0x24u32, t, 490)
+    let v = 0.30 * breeze + 0.045 * bright(seed ^ 0x5151u32, t)
+    let slots: i32 = 17
+    let slot_len = LOOP / slots
+    let slot = t / slot_len
+    let prev = if slot == 0 { slots - 1 } else { slot - 1 }
+    let st0 = slot * slot_len + (unit(seed, 0xB0u32, slot) * 3800.0).to_i32()
+    let st1 = prev * slot_len + (unit(seed, 0xB0u32, prev) * 3800.0).to_i32()
+    if slot == 0 {
+        st1 -= LOOP
+    }
+    v += bird_phrase(seed, t, slot, st0)
+    v += bird_phrase(seed, t, prev, st1)
+    1.15 * v
+}
+
+fn cricket_voice(seed: u32, t: i32, voice: i32) -> f64 {
+    // Frequencies in cycles per 24-second loop are exact integers.
+    let carrier_cycles = (2240.0 + unit(seed, 0xC1u32, voice) * 1000.0).round().to_i32() * 24
+    let pulse_cycles = (21.0 + unit(seed, 0xC2u32, voice) * 12.0).round().to_i32() * 24
+    let group_cycles = (0.8 + unit(seed, 0xC3u32, voice) * 0.9).round().to_i32() * 24
+    let time = t.to_f64() / LOOP.to_f64()
+    let carrier = (AUDIO_TAU * carrier_cycles.to_f64() * time
+        + unit(seed, 0xC4u32, voice) * AUDIO_TAU).sin()
+    let raw_pulse = (AUDIO_TAU * pulse_cycles.to_f64() * time
+        + unit(seed, 0xC5u32, voice) * AUDIO_TAU).sin()
+    let p = if raw_pulse > 0.0 { raw_pulse } else { 0.0 }
+    let pulses = p * p * p * p * p * p * p
+    let group = (0.5 + 0.5 * (AUDIO_TAU * group_cycles.to_f64() * time
+        + unit(seed, 0xC6u32, voice) * AUDIO_TAU).sin()).pow(2.5)
+    let amp = 0.26 + unit(seed, 0xC7u32, voice) * 0.32
+    amp * carrier * pulses * group
+}
+
+fn crickets(t: i32) -> f64 {
+    let seed = SEED_CRICKETS
+    let bed = 0.45 * value_noise(seed, 0x21u32, t, 60)
+        + 0.34 * value_noise(seed, 0x22u32, t, 120)
+        + 0.25 * value_noise(seed, 0x23u32, t, 240)
+        + 0.18 * value_noise(seed, 0x24u32, t, 490)
+    let v = 0.18 * bed
+    for voice in 0..4 {
+        v += cricket_voice(seed, t, voice.to_i32())
+    }
+    1.35 * v
+}
+
+// ---------------------------------------------------------------------------
+// Noise colors
+// ---------------------------------------------------------------------------
+
+fn white_channel(t: i32) -> f64 {
+    0.40 * audio_white(SEED_WHITE, t)
+}
+
+fn pink_channel(t: i32) -> f64 {
+    1.00 * pink_noise(SEED_PINK, t)
+}
+
+fn brown_channel(t: i32) -> f64 {
+    0.70 * brown_noise(SEED_BROWN, t)
+}
+
+// ---------------------------------------------------------------------------
+// Output
+// ---------------------------------------------------------------------------
+
+fn pcm(value: f64) -> i32 {
+    // Soft saturation keeps hot, layered peaks inside signed 16-bit PCM.
+    let shaped = (value * 0.92).tanh() * 31000.0
+    let rounded = shaped.round()
+    if rounded > 32767.0 {
+        return 32767
+    }
+    if rounded < -32768.0 {
+        return -32768
+    }
+    rounded.to_i32()
+}
+
+/// Signed 16-bit PCM at 22050 Hz for loop frame `frame` (wraps every 24 s).
+/// Unknown channels and negative frames are silent.
+@export("hp_sample")
+pub fn audio_sample(channel: i32, frame: i32) -> i32 { pcm_sample(channel,frame) }
+pub fn pcm_sample(channel: i32, frame: i32) -> i32 {
+    if frame < 0 || channel < 0 || channel >= 11 {
+        return 0
+    }
+    let t = frame % LOOP
+    let raw = if channel == 0 {
+        rain(t)
+    } else if channel == 1 {
+        ocean(t)
+    } else if channel == 2 {
+        wind(t)
+    } else if channel == 3 {
+        thunder(t)
+    } else if channel == 4 {
+        stream(t)
+    } else if channel == 5 {
+        fire(t)
+    } else if channel == 6 {
+        birds(t)
+    } else if channel == 7 {
+        crickets(t)
+    } else if channel == 8 {
+        white_channel(t)
+    } else if channel == 9 {
+        pink_channel(t)
+    } else {
+        brown_channel(t)
+    }
+    pcm(raw)
+}
+
+test "ambient channels are bounded, deterministic and periodic" {
+    assert pcm_sample(-1, 0) == 0
+    assert pcm_sample(11, 0) == 0
+    assert pcm_sample(0, -1) == 0
+    assert pcm_sample(0, LOOP) == pcm_sample(0, 0)
+    for channel64 in 0..11 {
+        let channel = channel64.to_i32()
+        let probes: [i32; 9] = [0, 1, 2, 73, 500, 12345, 176400, LOOP - 2, LOOP - 1]
+        for frame in probes {
+            let first = pcm_sample(channel, frame)
+            assert first >= -32768 && first <= 32767
+            assert pcm_sample(channel, frame) == first
+            assert pcm_sample(channel, frame + LOOP) == first
+            assert pcm_sample(channel, frame + LOOP * 3) == first
+        }
+    }
+}
+
+test "ambient channels are active and distinct" {
+    // Every channel must make sound within the first 20 seconds.
+    let stride = 7
+    for channel64 in 0..11 {
+        let channel = channel64.to_i32()
+        let energy: i64 = 0
+        let non_zero: i32 = 0
+        for i in 0..3000 {
+            let s = pcm_sample(channel, i.to_i32() * stride)
+            energy += s.abs().to_i64()
+            if s != 0 {
+                non_zero += 1
+            }
+        }
+        assert energy > 200000
+        assert non_zero > 1500
+    }
+    // Different channels must not just duplicate one noise source.
+    let differences: i32 = 0
+    for i in 0..200 {
+        if pcm_sample(8, i.to_i32() * 13) != pcm_sample(9, i.to_i32() * 13) {
+            differences += 1
+        }
+    }
+    assert differences > 190
+}

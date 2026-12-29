@@ -1,0 +1,26 @@
+{
+  "name": "Moonlit Marrow",
+  "generator": "tools/asset-gen.sh (Blood, hp_draw)",
+  "source": "planner/cat.blood",
+  "render": {
+    "stage": "680x680 logical, letterboxed",
+    "pixels": "512x512",
+    "coat": 1,
+    "coat_name": "Ember Soot",
+    "hat": 0,
+    "glasses": 0,
+    "neck": 1,
+    "props": 0,
+    "pose": 0,
+    "ms": 1300
+  },
+  "assets": {
+    "icon.png": { "role": "Linux/Windows/Android app icon", "sha256": "1009421c4a7381d265424777cec1fac0d9db9ea8ab281c9f327600766705fa67", "bytes": 94250 },
+    "browser-extension/cat.png": { "role": "Browser extension cat", "sha256": "1009421c4a7381d265424777cec1fac0d9db9ea8ab281c9f327600766705fa67", "bytes": 94250 },
+    "shared/generated/hero.png": { "role": "Shared hero render", "sha256": "1009421c4a7381d265424777cec1fac0d9db9ea8ab281c9f327600766705fa67", "bytes": 94250 },
+    "shared/generated/icon.png": { "role": "Shared icon PNG", "sha256": "1009421c4a7381d265424777cec1fac0d9db9ea8ab281c9f327600766705fa67", "bytes": 94250 },
+    "shared/generated/cat.png": { "role": "Shared cat PNG", "sha256": "1009421c4a7381d265424777cec1fac0d9db9ea8ab281c9f327600766705fa67", "bytes": 94250 }
+  },
+  "variants": ["Moonlit Ink", "Ember Soot", "Ash Tabby", "Tuxedo", "Bone White", "Moon Siamese", "Midnight Blue", "Calico", "Tortie", "Fluffy Dusk"],
+  "palette": { "coat": "#25242e", "bone": "#ecdcb6", "eyes": "#ffb347", "moonlit_bells": "D minor pentatonic" }
+}

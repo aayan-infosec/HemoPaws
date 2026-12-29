@@ -1,0 +1,208 @@
+namespace hemopaws_android
+
+// HemoPaws Android companion - all app logic and pixel rendering in Blood.
+// The C glue only pumps Android events and copies the pixels Blood computes
+// into the ANativeWindow buffer. No Kotlin, no Java code (hasCode=false).
+
+fn abs(x: i32) -> i32 { if x < 0 { 0 - x } else { x } }
+
+// 7-segment bitmask for a decimal digit. bits: a=1 b=2 c=4 d=8 e=16 f=32 g=64
+fn seg(d: i32) -> i32 {
+    if d == 0 { return 63 }
+    if d == 1 { return 6 }
+    if d == 2 { return 91 }
+    if d == 3 { return 79 }
+    if d == 4 { return 102 }
+    if d == 5 { return 109 }
+    if d == 6 { return 125 }
+    if d == 7 { return 7 }
+    if d == 8 { return 127 }
+    111
+}
+
+// True when (x,y) inside 7-segment digit d drawn in box (dx,dy,dw,dh).
+fn digit_hit(d: i32, x: i32, y: i32, dx: i32, dy: i32, dw: i32, dh: i32) -> bool {
+    let t = dw / 4
+    if t < 3 { return false }
+    let m = seg(d)
+    let lx = x - dx
+    let ly = y - dy
+    if lx < 0 || ly < 0 || lx >= dw || ly >= dh { return false }
+    let half = dh / 2
+    // a: top bar
+    if m % 2 == 1 && ly < t && lx >= t / 2 && lx < dw - t / 2 { return true }
+    // b: top-right
+    if (m / 2) % 2 == 1 && lx >= dw - t && ly >= t / 2 && ly < half + t / 2 { return true }
+    // c: bottom-right
+    if (m / 4) % 2 == 1 && lx >= dw - t && ly >= half - t / 2 && ly < dh - t / 2 { return true }
+    // d: bottom bar
+    if (m / 8) % 2 == 1 && ly >= dh - t && lx >= t / 2 && lx < dw - t / 2 { return true }
+    // e: bottom-left
+    if (m / 16) % 2 == 1 && lx < t && ly >= half - t / 2 && ly < dh - t / 2 { return true }
+    // f: top-left
+    if (m / 32) % 2 == 1 && lx < t && ly >= t / 2 && ly < half + t / 2 { return true }
+    // g: middle bar
+    if (m / 64) % 2 == 1 && ly >= half - t / 2 && ly < half + t / 2 && lx >= t / 2 && lx < dw - t / 2 { return true }
+    false
+}
+
+fn circle(x: i32, y: i32, cx: i32, cy: i32, r: i32) -> bool {
+    let dx = x - cx
+    let dy = y - cy
+    dx * dx + dy * dy <= r * r
+}
+
+// Rounded box approximation in design space (360 wide).
+fn row_hit(x: i32, y: i32, x0: i32, y0: i32, w: i32, h: i32) -> bool {
+    x >= x0 && x < x0 + w && y >= y0 && y < y0 + h
+}
+
+// Returns ARGB colour for pixel (x,y) of a w*h surface.
+// elapsed: seconds elapsed in current focus session (0..1500)
+// running: 1 while timer running, 0 paused
+// tasks: bitmask of completed tasks (bits 0..2)
+// audit: number of audit entries recorded this session (0..8)
+@export("hp_pixel")
+pub fn pixel(x: i32, y: i32, w: i32, h: i32, elapsed: i32, running: i32, tasks: i32, audit: i32) -> i32 {
+    // Moonlit Marrow palette (0xRRGGBB; glue adds opaque alpha)
+    let night = 1182487        // 0x120F17 deep night
+    let plum = 1840416         // 0x1C1520 card plum
+    let bone = 15326345        // 0xE9DCC9 bone
+    let marrow = 12356237      // 0xBC8A8D marrow rose
+    let amber = 16747100       // 0xFF8A5C amber (cat eyes, paused timer, audit dots)
+    let shadow = 2494512       // 0x261030 night-fur silhouette
+    let c = night
+    // scale design (360 wide) to surface
+    let s = w
+    let px = x * 360 / s
+    let py = y * 360 / s
+    if px < 0 || px >= 360 { return night }
+    // background gradient bands
+    let c = night
+    if py > 360 + 130 { c = plum }
+    // stars
+    if (px * 7 + py * 13) % 211 == 0 { c = marrow }
+    // moon at (64,64) r 36, crescent carved by offset circle
+    if circle(px, py, 64, 64, 36) {
+        if !circle(px, py, 80, 54, 30) { c = bone }
+    }
+    // cat moon-shadow glow ring
+    if circle(px, py, 64, 64, 42) && !circle(px, py, 64, 64, 36) { c = plum }
+    // cat silhouette: body, head, ears, tail (design coords 360x640)
+    let bx = px
+    let by = py
+    let awake = running
+    // tail curling to the right
+    if circle(bx, by, 258, 190, 16) && !circle(bx, by, 262, 184, 11) { c = shadow }
+    if circle(bx, by, 274, 172, 11) && !circle(bx, by, 273, 166, 7) { c = shadow }
+    // body: rounded blob
+    if circle(bx, by, 190, 196, 58) && by < 236 { c = shadow }
+    // paws
+    if circle(bx, by, 162, 238, 15) { c = shadow }
+    if circle(bx, by, 218, 238, 15) { c = shadow }
+    // ears (triangles as stacked spans)
+    if by >= 96 && by < 128 {
+        let e = 128 - by
+        if abs(bx - 168) <= e { c = shadow }
+        if abs(bx - 212) <= e { c = shadow }
+    }
+    // inner ears
+    if by >= 108 && by < 124 {
+        let e = 120 - by
+        if abs(bx - 169) <= e / 2 && e > 0 { c = marrow }
+        if abs(bx - 211) <= e / 2 && e > 0 { c = marrow }
+    }
+    // head
+    if circle(bx, by, 190, 138, 36) { c = shadow }
+    // eyes: amber open when running, closed arcs when paused
+    if awake == 1 {
+        if circle(bx, by, 177, 136, 5) || circle(bx, by, 203, 136, 5) { c = amber }
+        if circle(bx, by, 177, 136, 2) || circle(bx, by, 203, 136, 2) { c = night }
+    } else {
+        if by >= 137 && by <= 140 && (abs(bx - 177) <= 6 || abs(bx - 203) <= 6) { c = marrow }
+    }
+    // nose + whiskers
+    if circle(bx, by, 190, 148, 3) { c = marrow }
+    if by == 152 && (abs(bx - 172) <= 10 || abs(bx - 208) <= 10) && abs(bx - 190) > 12 { c = bone }
+    // collar with moon tag
+    if by >= 172 && by <= 176 && abs(bx - 190) <= 26 { c = marrow }
+    if circle(bx, by, 190, 178, 5) { c = bone }
+    // timer card: bone-tinted digits, accent when paused
+    let mm = (1500 - elapsed) / 60
+    let ss = (1500 - elapsed) % 60
+    if py >= 268 && py < 336 {
+        // card backdrop
+        if row_hit(px, py, 28, 266, 304, 74) {
+            if c == night || c == plum { c = plum }
+            let ink = if running == 1 { bone } else { marrow }
+            let dw = 26
+            let dh = 44
+            let gap = 8
+            let total = dw * 4 + gap * 3 + 18
+            let x0 = 180 - total / 2
+            let inside = py >= 266 + 15 && py < 266 + 15 + dh
+            if inside {
+                if digit_hit(mm / 10, px, py, x0, 281, dw, dh) { c = ink }
+                if digit_hit(mm % 10, px, py, x0 + dw + gap, 281, dw, dh) { c = ink }
+                // colon
+                if px >= x0 + dw * 2 + gap * 2 && px < x0 + dw * 2 + gap * 2 + 6 {
+                    if abs(py - 293) < 4 || abs(py - 313) < 4 { c = ink }
+                }
+                if digit_hit(ss / 10, px, py, x0 + dw * 2 + gap * 2 + 10, 281, dw, dh) { c = ink }
+                if digit_hit(ss % 10, px, py, x0 + dw * 3 + gap * 3 + 10, 281, dw, dh) { c = ink }
+            }
+            // card border
+            if !row_hit(px, py, 30, 268, 300, 70) { c = if running == 1 { marrow } else { amber } }
+        }
+    }
+    // task rows
+    let ty = 366
+    let i: i32 = 0
+    while i < 3 {
+        let ry = ty + i * 46
+        if row_hit(px, py, 34, ry, 292, 38) {
+            if c == night || c == plum { c = plum }
+            if !row_hit(px, py, 36, ry + 2, 288, 34) { c = marrow }
+            // checkbox
+            if row_hit(px, py, 46, ry + 8, 22, 22) {
+                let done = (tasks / pow2(i)) % 2
+                if done == 1 {
+                    c = marrow
+                    // check mark
+                    let cx = px - 46
+                    let cy = py - (ry + 8)
+                    if (cx + cy >= 14 && cx + cy <= 19 && cx <= 12) || (cx - cy >= -1 && cx - cy <= 3 && cx >= 8) { c = bone }
+                } else {
+                    if !row_hit(px, py, 48, ry + 10, 18, 18) { c = bone }
+                }
+            }
+            // task "text" as bars (no font dependency)
+            let bar_y = ry + 9
+            if py >= bar_y && py < bar_y + 5 && px >= 82 && px < 82 + (140 - i * 22) { c = bone }
+            if py >= bar_y + 12 && py < bar_y + 16 && px >= 82 && px < 82 + (96 - i * 14) { c = marrow }
+        }
+        i = i + 1
+    }
+    // audit strip: one dot per recorded event, up to 8
+    if py >= 548 && py < 580 {
+        let j: i32 = 0
+        while j < 8 {
+            let dx = 100 + j * 22
+            if circle(px, py, dx, 564, 6) {
+                c = if j < audit { amber } else { plum }
+            }
+            j = j + 1
+        }
+    }
+    // bottom rule
+    if py >= 606 && py < 610 && px >= 34 && px < 326 { c = marrow }
+    c
+}
+
+fn pow2(i: i32) -> i32 {
+    if i == 0 { return 1 }
+    if i == 1 { return 2 }
+    4
+}
+
+fn main() -> i32 { 0 }

@@ -1,0 +1,8 @@
+#!/bin/sh
+# Single entrypoint: builds bin/HemoPaws if missing, then runs it from the project root
+# (bridge.c expects icon.png in the project root and finds bin/hp-idle).
+set -eu
+root="$(dirname "$(readlink -f "$0")")"
+cd "$root"
+if [ ! -x bin/HemoPaws ] || [ ! -x bin/hp-idle ] || [ ! -f icon.png ]; then ./build.sh; fi
+exec "$root/bin/HemoPaws"

@@ -1,0 +1,96 @@
+namespace planner
+
+struct Mixer {
+    frame: i32 = 0
+    tone: i32 = 0
+    decay: i32 = 0
+    last_tap: i32 = 0
+    chirp_left: i32 = 0
+    chirp_frame: i32 = 0
+}
+
+fn play_effect(mut m: Mixer, frequency: i32, blocks: i32) {
+    m.tone = frequency
+    m.decay = blocks
+}
+
+fn preset(id: i32) needs { Desktop } {
+    let i: i32 = 51
+    while i <= 61 {
+        Desktop.set(i,0)
+        i+=1
+    }
+    if id == 38 {
+        Desktop.set(51,55)
+        Desktop.set(54,24)
+        Desktop.set(61,18)
+    } else if id == 39 {
+        Desktop.set(56,58)
+        Desktop.set(58,22)
+        Desktop.set(53,20)
+    }
+    log_event(18)
+}
+
+fn mix(mut m: Mixer) needs { Desktop } {
+    if Desktop.room() == 0 { return }
+    let volume: [i32; 11] = [0; 11]
+    let total: i32 = 0
+    for i in 0..11 {
+        volume[i]=Desktop.get(51+i.to_i32())
+        total+=volume[i]
+    }
+    if total == 0 && m.decay == 0 && m.chirp_left == 0 { return }
+    if total < 100 { total=100 }
+    let block: [i16; 441] = [0; 441]
+    for i in 0..441 {
+        let sample: i32 = 0
+        for j in 0..11 {
+            if volume[j] > 0 {
+                sample += pcm_sample(j.to_i32(),m.frame)*volume[j]
+            }
+        }
+        sample /= total
+        if m.decay > 0 {
+            let time = m.frame.to_f64()/22050.0
+            let fade = if m.decay == 1 { 1.0-i.to_f64()/441.0 } else { 1.0 }
+            if m.tone == 52 {
+                // Pet purr stays as it was.
+                let wave = (time*6.2831853*52.0).sin()
+                let env = 0.55+0.35*(time*28.0).sin()
+                sample += (wave*env*fade*3900.0).to_i32()
+            } else if m.decay <= 3 {
+                // Short, clean key click: pure damped sine, no inharmonic buzz.
+                let lt = i.to_f64()/22050.0
+                let u = i.to_f64()/441.0
+                let wave = (6.2831853*m.tone.to_f64()*lt).sin()
+                sample += (wave*(1.0-u)*(1.0-u)*(1.0-u)*2400.0).to_i32()
+            } else {
+                // Soft bell (break finished, timer chimes).
+                let wave = (time*6.2831853*m.tone.to_f64()).sin()
+                sample += (wave*fade*3900.0).to_i32()
+            }
+        }
+        if m.chirp_left > 0 {
+            // Dead-simple clean click: two short pure sine notes, silence-separated, no glide or harmonics.
+            let ct = m.chirp_frame.to_f64()/22050.0
+            if ct < 0.055 {
+                let u = ct/0.055
+                let env = (3.14159265*u).sin()
+                sample += ((6.2831853*560.0*ct).sin()*env*1250.0).to_i32()
+            } else if ct > 0.075 && ct < 0.155 {
+                let t2 = ct-0.075
+                let u = t2/0.080
+                let env = (3.14159265*u).sin()
+                sample += ((6.2831853*700.0*t2).sin()*env*1150.0).to_i32()
+            }
+        }
+        if sample > 32767 { sample=32767 }
+        if sample < -32768 { sample= -32768 }
+        block[i]=sample.to_i16()
+        m.frame=(m.frame+1)%529200
+    }
+    if m.decay > 0 { m.decay-=1 }
+    if m.chirp_left > 0 { m.chirp_left-=1; m.chirp_frame+=441 }
+    Desktop.push(block)
+}

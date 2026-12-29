@@ -1,0 +1,55 @@
+{
+  "manifest_version": 3,
+  "name": "HemoPaws Focus Guard",
+  "version": "1.1.0",
+  "description": "Covers sites you choose during HemoPaws focus sessions. Everything stays on this device.",
+  "incognito": "spanning",
+  "permissions": [
+    "storage"
+  ],
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "host_permissions": [
+    "http://127.0.0.1:8765/*"
+  ],
+  "background": {
+    "scripts": [
+      "background.js"
+    ]
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": false
+    }
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "hemopaws-guard@local",
+      "strict_min_version": "109.0"
+    }
+  },
+  "icons": {
+    "128": "cat.png"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "cat.png"
+      ],
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ]
+    }
+  ]
+}

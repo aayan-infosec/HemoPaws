@@ -1,0 +1,20 @@
+Package {
+    name: "windows"
+    version: "0.1.0"
+    entry: "windows.main"
+    windows: Windows {
+        icon: "assets/hemopaws.ico"
+        product: "HemoPaws"
+        description: "HemoPaws focus companion for Windows"
+        company: "HemoPaws"
+        copyright: "HemoPaws contributors"
+    }
+    ffi: Ffi {
+        symbols: ["hp_*", "kernel32_*", "user32_*", "shell32_*", "gdi32_*", "winmm_*"]
+        windows: Link {
+            c_sources: ["win32.c"]
+            libs: ["kernel32", "user32", "gdi32", "shell32", "advapi32", "winmm", "comctl32", "ole32"]
+            ld_flags: ["-Wl,/SUBSYSTEM:WINDOWS"]
+        }
+    }
+}

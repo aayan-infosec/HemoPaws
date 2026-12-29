@@ -1,0 +1,71 @@
+namespace planner
+
+fn execute(sql: std.ffi.CStr, arg: i32, field: i32) needs { Desktop } {
+    let _result = Desktop.sql(sql,arg,field)
+}
+
+fn schema() needs { Desktop } {
+    execute(c"CREATE TABLE IF NOT EXISTS preferences(id INTEGER PRIMARY KEY,value INTEGER)",0,0)
+    execute(c"CREATE TABLE IF NOT EXISTS guard(id INTEGER PRIMARY KEY,sites TEXT)",0,0)
+    execute(c"CREATE TABLE IF NOT EXISTS tasks(id INTEGER PRIMARY KEY,name TEXT,rank INTEGER,done TEXT)",0,0)
+    execute(c"CREATE TABLE IF NOT EXISTS daily(day TEXT PRIMARY KEY,seconds INTEGER DEFAULT 0,rounds INTEGER DEFAULT 0)",0,0)
+    execute(c"CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY,at TEXT DEFAULT(strftime('%Y-%m-%dT%H:%M:%fZ','now')),action TEXT NOT NULL)",0,0)
+}
+
+fn log_event(code: i32) needs { Desktop } {
+    if code < 1 || code > 18 { return }
+    execute(c"INSERT INTO audit(action) SELECT CASE ?1 WHEN 1 THEN 'App opened' WHEN 2 THEN 'App closed' WHEN 3 THEN 'Timer started' WHEN 4 THEN 'Timer paused' WHEN 5 THEN 'Timer reset' WHEN 6 THEN 'Timer adjusted' WHEN 7 THEN 'Session skipped' WHEN 8 THEN 'Focus completed' WHEN 9 THEN 'Break completed' WHEN 10 THEN 'Task added' WHEN 11 THEN 'Task completed' WHEN 12 THEN 'Task selected' WHEN 13 THEN 'Task removed' WHEN 14 THEN 'Settings changed' WHEN 15 THEN 'Guard rules saved' WHEN 16 THEN 'Guard activated' WHEN 17 THEN 'Guard deactivated' WHEN 18 THEN 'Sound mix changed' END",code,0)
+    audit_view()
+}
+
+fn audit_view() needs { Desktop } {
+    Desktop.list(79,c"SELECT stamp||'   '||action FROM (SELECT id,datetime(at,'+330 minutes')||' IST' AS stamp,action FROM audit) WHERE instr(lower(stamp||' '||action),lower(?2))>0 ORDER BY id DESC LIMIT 150",0)
+}
+
+fn week() needs { Desktop } {
+    Desktop.list(32,c"WITH RECURSIVE days(d) AS (SELECT date('now','localtime') UNION ALL SELECT date(d,'-1 day') FROM days WHERE d>date('now','localtime','-6 days')) SELECT d||'    '||coalesce(seconds/60,0)||' min    '||coalesce(rounds,0)||' sessions    '||(SELECT count(*) FROM tasks WHERE done=d)||' done' FROM days LEFT JOIN daily ON d=day ORDER BY d DESC",0)
+    Desktop.list(34,c"SELECT '✓  '||name FROM tasks WHERE done=date('now','localtime','-'||?1||' days') ORDER BY id DESC",Desktop.get(33))
+    let n: i32 = 0
+    let run: i32 = 0
+    while n < 3650 {
+        let active = Desktop.sql(c"SELECT EXISTS(SELECT 1 FROM daily WHERE day=date('now','localtime','-'||?1||' days') AND seconds>0 UNION ALL SELECT 1 FROM tasks WHERE done=date('now','localtime','-'||?1||' days'))",n,0)
+        if active == 0 && n > 0 { break }
+        run+=active
+        n+=1
+    }
+    Desktop.list(84,c"SELECT 'Current streak    '||?1||' days'",run)
+}
+
+fn queue_view() needs { Desktop } {
+    Desktop.list(30,c"SELECT CASE row_number() OVER(ORDER BY rank,id) WHEN 1 THEN 'Now   ' ELSE 'Next   ' END||name FROM tasks WHERE done IS NULL ORDER BY rank,id",0)
+    Desktop.list(15,c"SELECT coalesce((SELECT name FROM tasks WHERE done IS NULL ORDER BY rank,id LIMIT 1),'Choose a task…')",0)
+    week()
+}
+
+fn task_action(id: i32) needs { Desktop } {
+    execute(c"BEGIN IMMEDIATE",0,0)
+    if id == 24 || id == 26 {
+        execute(c"INSERT INTO tasks(name,rank) SELECT trim(?2),coalesce((SELECT max(rank) FROM tasks),0)+1 WHERE length(trim(?2))>0",0,24)
+        Desktop.set(24,0)
+        if Desktop.sql(c"SELECT changes()",0,0) > 0 { log_event(10) }
+    } else if Desktop.sql(c"SELECT count(*) FROM tasks WHERE done IS NULL",0,0) > 0 {
+        if id == 27 {
+            execute(c"UPDATE tasks SET done=date('now','localtime') WHERE id=(SELECT id FROM tasks WHERE done IS NULL ORDER BY rank,id LIMIT 1)",0,0)
+            log_event(11)
+        } else if id == 28 {
+            execute(c"UPDATE tasks SET rank=(SELECT max(rank)+1 FROM tasks) WHERE id=(SELECT id FROM tasks WHERE done IS NULL ORDER BY rank,id LIMIT 1)",0,0)
+            log_event(12)
+        } else if id == 29 {
+            execute(c"DELETE FROM tasks WHERE id=(SELECT id FROM tasks WHERE done IS NULL ORDER BY rank,id LIMIT 1)",0,0)
+            log_event(13)
+        }
+    }
+    execute(c"COMMIT",0,0)
+    queue_view()
+}
+
+fn persist_setting(id: i32) needs { Desktop } {
+    let packed = id*1000 + Desktop.get(id)
+    execute(c"INSERT OR REPLACE INTO preferences VALUES(?1/1000,?1%1000)",packed,0)
+    log_event(14)
+}
