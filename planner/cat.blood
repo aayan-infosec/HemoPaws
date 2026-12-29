@@ -123,7 +123,7 @@ priv fn cat_hx(s: str) -> CatCol {
 // skeleton markings and ember-amber eyes. No gore, just gentle spookiness.
 // Patterns: 0 solid, 1 tabby, 2 tuxedo, 3 points, 4 calico, 5 tortie, 6 fluffy.
 priv fn cat_pal_of(i: i32) -> CatPal {
-    let k = cat_clamp_i(i, 0, 9)
+    let k = cat_clamp_i(i, 0, 10)
     if k == 1 {
         // Emberveil: warm charcoal tabby
         return CatPal { base: cat_hx("#2b2421"), light: cat_hx("#40352e"), dark: cat_hx("#171210"), belly: cat_hx("#e5d3ac"),
@@ -177,6 +177,12 @@ priv fn cat_pal_of(i: i32) -> CatPal {
         return CatPal { base: cat_hx("#c2b295"), light: cat_hx("#e2d4b6"), dark: cat_hx("#6f6350"), belly: cat_hx("#efe3c8"),
             stripe: cat_hx("#9c8a68"), eye: cat_hx("#ffbe4a"), inner: cat_hx("#c39592"), nose: cat_hx("#c99586"),
             outline: cat_hx("#5a5041"), pattern: 6 }
+    }
+    if k == 10 {
+        // Clove: original pink-violet butterfly-inspired palette (not copied game art).
+        return CatPal { base: cat_hx("#33234a"), light: cat_hx("#5a3d7a"), dark: cat_hx("#1a1028"), belly: cat_hx("#fff0f6"),
+            stripe: cat_hx("#ff7bc8"), eye: cat_hx("#ff6fae"), inner: cat_hx("#7d3f70"), nose: cat_hx("#ff9cc7"),
+            outline: cat_hx("#120a1c"), pattern: 5 }
     }
     // Moonwisp: the classic soot-black cat with ivory skull and ribs
     CatPal { base: cat_hx("#25242e"), light: cat_hx("#363442"), dark: cat_hx("#14131a"), belly: cat_hx("#dccca6"),
@@ -2369,7 +2375,7 @@ priv fn cat_draw_hearts(ctx: CatCtx) needs { Cairo, Math } {
 pub fn hp_draw(cr: u64, w: i32, h: i32, coat: i32, hat: i32, glasses: i32, neck: i32,
     props: i32, pose: i32, ms: i32) needs { Cairo, Math, Desktop } {
     if w <= 0 || h <= 0 { return }
-    let coat_i = cat_clamp_i(coat, 0, 9)
+    let coat_i = cat_clamp_i(coat, 0, 10)
     let hat_i = if hat >= 1 && hat <= 9 { hat } else { 0 }
     let glasses_i = if glasses >= 1 && glasses <= 5 { glasses } else { 0 }
     let neck_i = if neck >= 1 && neck <= 5 { neck } else { 0 }

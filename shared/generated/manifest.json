@@ -6,7 +6,7 @@
     "stage": "680x680 logical, letterboxed",
     "pixels": "512x512",
     "coat": 1,
-    "coat_name": "Emberveil",
+    "coat_name": "Clove",
     "hat": 0,
     "glasses": 0,
     "neck": 1,
@@ -15,13 +15,13 @@
     "ms": 1300
   },
   "assets": {
-    "icon.png": { "role": "Linux/Windows/Android app icon", "sha256": "edca86b8c7d312d1adb1b2ba6be94089f1277e8dfbb2c761fc879c6823f16dc0", "bytes": 94404 },
-    "browser-extension/cat.png": { "role": "Browser extension cat", "sha256": "edca86b8c7d312d1adb1b2ba6be94089f1277e8dfbb2c761fc879c6823f16dc0", "bytes": 94404 },
-    "shared/generated/hero.png": { "role": "Shared hero render", "sha256": "edca86b8c7d312d1adb1b2ba6be94089f1277e8dfbb2c761fc879c6823f16dc0", "bytes": 94404 },
-    "shared/generated/icon.png": { "role": "Shared icon PNG", "sha256": "edca86b8c7d312d1adb1b2ba6be94089f1277e8dfbb2c761fc879c6823f16dc0", "bytes": 94404 },
-    "shared/generated/cat.png": { "role": "Shared cat PNG", "sha256": "edca86b8c7d312d1adb1b2ba6be94089f1277e8dfbb2c761fc879c6823f16dc0", "bytes": 94404 }
+    "icon.png": { "role": "Linux/Windows/Android app icon", "sha256": "6d11c257845a1ce7c75ada6191194cf8c1c13edd1dd4031138609e7e0bbe4377", "bytes": 90759 },
+    "browser-extension/cat.png": { "role": "Browser extension cat", "sha256": "6d11c257845a1ce7c75ada6191194cf8c1c13edd1dd4031138609e7e0bbe4377", "bytes": 90759 },
+    "shared/generated/hero.png": { "role": "Shared hero render", "sha256": "6d11c257845a1ce7c75ada6191194cf8c1c13edd1dd4031138609e7e0bbe4377", "bytes": 90759 },
+    "shared/generated/icon.png": { "role": "Shared icon PNG", "sha256": "6d11c257845a1ce7c75ada6191194cf8c1c13edd1dd4031138609e7e0bbe4377", "bytes": 90759 },
+    "shared/generated/cat.png": { "role": "Shared cat PNG", "sha256": "6d11c257845a1ce7c75ada6191194cf8c1c13edd1dd4031138609e7e0bbe4377", "bytes": 90759 }
   },
-  "variants": ["Moonwisp", "Emberveil", "Ashfable", "Boneshade", "Ivory Haunt", "Mistpurr", "Midnight Charm", "Patchwork Spook", "Dusk Lantern", "Cloud Phantom"],
+  "variants": ["Moonwisp", "Emberveil", "Ashfable", "Boneshade", "Ivory Haunt", "Mistpurr", "Midnight Charm", "Patchwork Spook", "Dusk Lantern", "Cloud Phantom", "Clove"],
   "custom_items": {"hats": ["Ghost Hood", "Pumpkin Cap", "Moon Halo"], "glasses": ["Monocle"], "collars": ["Moon Charm"]},
   "palette": { "coat": "#25242e", "bone": "#ecdcb6", "eyes": "#ffb347", "moonlit_bells": "D minor pentatonic" }
 }

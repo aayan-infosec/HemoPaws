@@ -39,7 +39,7 @@ fn render(s: Session, mut m: Mixer, now: i32, mut inp: InputState) needs { Deskt
 fn run() -> u8 needs { Desktop, Cairo, Math } {
     if Desktop.icon_mode() == 1 {
         let cr=Desktop.canvas(512,512)
-        hp_draw(cr,512,512,1,0,0,1,0,0,1300)
+        hp_draw(cr,512,512,10,0,0,1,0,0,1300)
         if Desktop.png(cr) != 0 { return 1 }
         return 0
     }

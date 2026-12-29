@@ -1,6 +1,6 @@
 # HemoPaws
 
-**Version 0.1 — Moonlit Marrow.** A local focus timer with an animated desk cat for Linux (x86-64 preview build). HemoPaws keeps
+**Version 0.2 — Moonlit Marrow + Clove.** A local focus timer with an animated desk cat for Linux (x86-64 preview build). HemoPaws keeps
 tasks, sessions, sounds, guard rules and an audit log on this machine. No account or network
 service is needed.
 
@@ -63,7 +63,7 @@ a desktop with an AppIndicator extension).
   **Next task** and **Remove** manage the queue shown under the timer.
 - **Week:** pick a day from the dropdown to review completed tasks and focus time.
 - **Cat tab:** choose a skin (Moonwisp, Emberveil, Ashfable, Boneshade, Ivory Haunt, Mistpurr,
-  Midnight Charm, Patchwork Spook, Dusk Lantern, Cloud Phantom), hats (including Ghost Hood,
+  Midnight Charm, Patchwork Spook, Dusk Lantern, Cloud Phantom, Clove — pink-violet butterfly-inspired palette), hats (including Ghost Hood,
   Pumpkin Cap, Moon Halo), glasses (including Monocle), collar (including Moon Charm), desk
   items (**Keyboard**, **Mouse**), size, key sounds, and whether the cat **reacts to keyboard
   activity** inside HemoPaws. The keyboard shows numbers, QWERTY rows, a spacebar and animated
