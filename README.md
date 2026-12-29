@@ -6,13 +6,11 @@
 
 ## Preview
 
-![HemoPaws default theme: Patchwork Spook tuxedo cat in a red beret](docs/images/default-theme.png)
+![HemoPaws classic tuxedo cat in a red beret with the Sounds panel](docs/images/classic-cat.png)
 
-![HemoPaws focus timer on Linux](docs/images/linux-focus.png)
-
-| Classic cat | Blood Mode |
+| Focus timer | Blood Mode |
 | --- | --- |
-| ![HemoPaws classic tuxedo cat in a red beret behind a desk keyboard](docs/images/classic-cat.png) | ![Blood Mode with crimson cat and blood-drop doodles](docs/images/blood-mode.png) |
+| <img src="docs/images/linux-focus.png" width="360" alt="HemoPaws focus timer on Linux"> | <img src="docs/images/blood-mode.png" width="360" alt="Blood Mode with crimson cat and blood-drop doodles"> |
 
 ## Platforms
 

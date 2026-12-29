@@ -14,4 +14,4 @@ HemoPaws 0.4 makes the attached classic look the default theme: the Patchwork Sp
 - **Linux x86-64:** Extract `HemoPaws-0.4-linux-x86_64.tar.gz` and run `./hemopaws`. Studio is included; see `docs/STUDIO.md`.
 - **Windows x64:** Extract `HemoPaws-0.4-windows-x64.zip` and open `HemoPaws.exe`. Keep the assets folder alongside the executable. Studio is not in the Windows build yet. Native Windows testing is pending.
 
-![HemoPaws default theme: Patchwork Spook tuxedo cat in a red beret](images/default-theme.png)
+![HemoPaws classic tuxedo cat in a red beret with the Sounds panel](images/classic-cat.png)
