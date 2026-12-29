@@ -1,8 +1,15 @@
 #!/bin/sh
-# Single entrypoint: builds bin/HemoPaws if missing, then runs it from the project root
+# Single entrypoint: builds bin/HemoPaws if missing or stale, then runs it from the project root
 # (bridge.c expects icon.png in the project root and finds bin/hp-idle).
 set -eu
 root="$(dirname "$(readlink -f "$0")")"
 cd "$root"
-if [ ! -x bin/HemoPaws ] || [ ! -x bin/hp-idle ] || [ ! -f icon.png ]; then ./build.sh; fi
+needs_build=0
+if [ ! -x bin/HemoPaws ] || [ ! -x bin/hp-idle ] || [ ! -f icon.png ]; then needs_build=1; fi
+if [ "$needs_build" -eq 0 ]; then
+  for f in build.sh build-idle.sh idle.c planner/package.blood planner/*.blood planner/bridge.c planner/web.c; do
+    if [ -e "$f" ] && [ "$f" -nt bin/HemoPaws ]; then needs_build=1; break; fi
+  done
+fi
+if [ "$needs_build" -eq 1 ]; then ./build.sh; fi
 exec "$root/bin/HemoPaws"

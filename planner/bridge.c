@@ -219,9 +219,9 @@ static int key_bit_of_val(guint kv){
   default:return -1;
  }
 }
-// In-app only: GTK key events while HemoPaws' controls window has focus. No global/raw-input access.
+// In-app only: GTK key events from HemoPaws' own text fields. No global/raw-input access.
 static gboolean key(GtkWidget *widget,GdkEventKey *e,gpointer data){
- if(widget!=w[10])return FALSE;
+ if(!w[10]||gtk_widget_get_toplevel(widget)!=w[10])return FALSE;
  int bit=key_bit_of_val(gdk_keyval_to_lower(e->keyval));
  if(bit>=0){
   if(e->type==GDK_KEY_PRESS){
@@ -234,7 +234,7 @@ static gboolean key(GtkWidget *widget,GdkEventKey *e,gpointer data){
  return FALSE;
 }
 static gboolean focus_out(GtkWidget *widget,GdkEventFocus *e,gpointer data){
- if(widget==w[10])__atomic_store_n(&key_bits,0,__ATOMIC_RELAXED);
+ if(w[10]&&gtk_widget_get_toplevel(widget)==w[10])__atomic_store_n(&key_bits,0,__ATOMIC_RELAXED);
  return FALSE;
 }
 static void clear_in_app_keys(void){__atomic_store_n(&key_bits,0,__ATOMIC_RELAXED);}
@@ -427,6 +427,13 @@ void hp_attach(int main,int pet,int note,int clock){
  g_signal_connect(w[10],"key-press-event",G_CALLBACK(key),NULL);
  g_signal_connect(w[10],"key-release-event",G_CALLBACK(key),NULL);
  g_signal_connect(w[10],"focus-out-event",G_CALLBACK(focus_out),NULL);
+ // Connect text inputs directly too: some GTK backends consume key events before they bubble to the window.
+ GtkWidget *inputs[]={w[24],w[64],w[148],w[68],w[69],w[70],w[71]};
+ for(guint i=0;i<G_N_ELEMENTS(inputs);i++)if(inputs[i]){
+  g_signal_connect(inputs[i],"key-press-event",G_CALLBACK(key),NULL);
+  g_signal_connect(inputs[i],"key-release-event",G_CALLBACK(key),NULL);
+  g_signal_connect(inputs[i],"focus-out-event",G_CALLBACK(focus_out),NULL);
+ }
  gtk_widget_show_all(w[main]);gtk_widget_show_all(w[pet]);loading=FALSE;init_tray();
 }
 void hp_show(int id,int visible){
@@ -557,7 +564,7 @@ int hp_png(cairo_t *cr){
 int hp_evdev(void){return 1;}
 int hp_keyboard(void){return 1;}
 int64_t hp_key_mask(void){
- if(!w[10]||!gtk_window_is_active(GTK_WINDOW(w[10])))return 0;
+ if(!w[10]||!gtk_widget_get_visible(w[10]))return 0;
  return __atomic_load_n(&key_bits,__ATOMIC_RELAXED);
 }
 int hp_mouse_down(void){
