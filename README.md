@@ -1,6 +1,6 @@
 # HemoPaws
 
-A local focus timer with an animated desk cat for Linux (x86-64 preview build). HemoPaws keeps
+**Version 0.1 — Moonlit Marrow.** A local focus timer with an animated desk cat for Linux (x86-64 preview build). HemoPaws keeps
 tasks, sessions, sounds, guard rules and an audit log on this machine. No account or network
 service is needed.
 
