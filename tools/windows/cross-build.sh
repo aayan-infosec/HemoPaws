@@ -1,25 +1,25 @@
 #!/bin/sh
-# Attempt a Linux -> Windows cross-build of HemoPaws with Blood.
-# Expected to FAIL on a stock Linux box: Blood's Windows target
-# (x86_64-pc-windows-msvc) needs the Windows SDK + MSVC CRT headers and
-# import libraries (windows.h, kernel32.lib, ...). This script records the
-# exact output; it never fakes an .exe.
+# Linux -> Windows cross-build of HemoPaws using Blood + local xwin SDK.
+# Prerequisite: windows/.toolchain/xwin populated with `xwin splat --output ...`
 set -u
 cd "$(dirname "$0")/../.."
+ROOT="$(pwd -P)"
 mkdir -p dist/windows
-OUT=dist/windows/HemoPaws.exe
-LOG=dist/windows/cross-build.log
+OUT="$ROOT/dist/windows/HemoPaws.exe"
+LOG="$ROOT/dist/windows/cross-build.log"
+TC="$ROOT/windows/.toolchain/xwin"
+export INCLUDE="$TC/crt/include;$TC/sdk/include/um;$TC/sdk/include/shared;$TC/sdk/include/ucrt"
+export LIB="$TC/crt/lib/x86_64;$TC/sdk/lib/um/x86_64;$TC/sdk/lib/ucrt/x86_64"
 {
   echo "== host: $(uname -srm)"
   echo "== blood: $(blood --version 2>&1 | head -1)"
   echo "== clang: $(clang --version 2>&1 | head -1)"
   echo "== lld-link: $(command -v lld-link || echo missing)"
-  echo "== mingw gcc: $(command -v x86_64-w64-mingw32-gcc || echo missing)"
-  echo "== wine: $(wine --version 2>&1 | head -1)"
-  echo "== windows.h in default clang include path: $(printf '#include <windows.h>\n' | clang --target=x86_64-pc-windows-msvc -E -x c - >/dev/null 2>&1 && echo yes || echo no)"
-  echo "== build command: blood build windows.main --release --target x86_64-pc-windows-msvc -o $OUT"
-  (cd windows && blood build windows.main --release --target x86_64-pc-windows-msvc -o "../$OUT") 2>&1
+  echo "== xwin SDK: $([ -d "$TC/crt/include" ] && echo present || echo missing)"
+  echo "== build command: sh windows/build.sh"
+  sh windows/build.sh 2>&1
   rc=$?
   echo "== exit code: $rc"
-  if [ -f "$OUT" ]; then echo "== artifact: $OUT ($(stat -c %s "$OUT") bytes)"; else echo "== artifact: none (no exe was produced)"; fi
+  if [ -f "$OUT" ]; then echo "== artifact: $OUT ($(stat -c %s "$OUT") bytes)"; else echo "== artifact: none"; fi
+  exit $rc
 } | tee "$LOG"

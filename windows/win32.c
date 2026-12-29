@@ -1,8 +1,10 @@
 /* HemoPaws Win32 bridge (minimal platform layer for windows/main.blood).
  * Owns: layered always-on-top cat overlay, status bubble, controls panel,
- * tray icon/menu, global keyboard/mouse hooks, clock, sound, INI/tasks/audit
- * files. No GTK, no SQLite. UNVERIFIED on real Windows as of this commit. */
+ * tray icon/menu, in-app activity, clock, sound, INI/tasks/audit files.
+ * No global keyboard/mouse hooks: desktop-wide input capture is disabled for privacy. */
 #define _WIN32_WINNT 0x0601
+#define UNICODE
+#define _UNICODE
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <mmsystem.h>
@@ -28,8 +30,6 @@ static NOTIFYICONDATAW g_nid;
 static UINT g_taskbar_created;
 static volatile LONG g_activity = 0;
 static DWORD g_last_activity_tick = 0;
-static HANDLE g_hook_thread = NULL;
-static DWORD g_hook_tid = 0;
 static ULONGLONG g_t0 = 0;
 
 static int g_set[MAX_SET];
@@ -197,36 +197,6 @@ static void play_sound(int kind) {
         case 14: PlaySoundW(L"SystemExclamation", NULL, SND_ALIAS | SND_ASYNC | SND_NODEFAULT); break;
         default: PlaySoundW(L"SystemDefault", NULL, SND_ALIAS | SND_ASYNC | SND_NODEFAULT); break;
     }
-}
-
-/* ---------- hooks ---------- */
-static LRESULT CALLBACK kb_hook(int code, WPARAM wParam, LPARAM lParam) {
-    if (code == HC_ACTION && lParam && (wParam == WM_KEYDOWN || wParam == WM_SYSKEYDOWN)) {
-        const KBDLLHOOKSTRUCT *k = (const KBDLLHOOKSTRUCT *)lParam;
-        if ((k->vkCode >= 0x30 && k->vkCode <= 0x5A) || k->vkCode == VK_SPACE || k->vkCode == VK_RETURN || k->vkCode == VK_BACK || k->vkCode == VK_OEM_1 || (k->vkCode >= 0xBA && k->vkCode <= 0xE2))
-            mark_activity();
-    }
-    return CallNextHookEx(NULL, code, wParam, lParam);
-}
-
-static LRESULT CALLBACK ms_hook(int code, WPARAM wParam, LPARAM lParam) {
-    if (code == HC_ACTION) {
-        if (wParam == WM_LBUTTONDOWN || wParam == WM_RBUTTONDOWN || wParam == WM_MBUTTONDOWN || wParam == WM_MOUSEWHEEL || wParam == WM_MOUSEMOVE) mark_activity();
-    }
-    return CallNextHookEx(NULL, code, wParam, lParam);
-}
-
-static DWORD WINAPI hook_thread(LPVOID unused) {
-    HHOOK kb, ms;
-    MSG msg;
-    (void)unused;
-    g_hook_tid = GetCurrentThreadId();
-    kb = SetWindowsHookExW(WH_KEYBOARD_LL, kb_hook, g_inst, 0);
-    ms = SetWindowsHookExW(WH_MOUSE_LL, ms_hook, g_inst, 0);
-    while (GetMessageW(&msg, NULL, 0, 0) > 0) { TranslateMessage(&msg); DispatchMessageW(&msg); }
-    if (kb) UnhookWindowsHookEx(kb);
-    if (ms) UnhookWindowsHookEx(ms);
-    return 0;
 }
 
 /* ---------- geometry ---------- */
@@ -607,7 +577,10 @@ static LRESULT CALLBACK bubble_proc(HWND h, UINT m, WPARAM w, LPARAM l) {
 static LRESULT CALLBACK panel_proc(HWND h, UINT m, WPARAM w, LPARAM l) {
     switch (m) {
         case WM_CREATE: panel_layout(h); return 0;
+        case WM_KEYDOWN: mark_activity(); break;
+        case WM_LBUTTONDOWN: mark_activity(); break;
         case WM_COMMAND:
+            mark_activity();
             if (HIWORD(w) == LBN_SELCHANGE && LOWORD(w) == 3) {
                 int sel = (int)SendMessageW(g_list, LB_GETCURSEL, 0, 0);
                 if (sel >= 0) { g_sel = sel; queue_id(30); }
@@ -768,7 +741,6 @@ __declspec(dllexport) int hp_open(void) {
     SetTimer(g_panel, ID_TIMER, 300, NULL);
     g_set[90] = g_set[93] == 0 && g_set[94] == 0 ? g_set[90] : 0;
     tray_add();
-    g_hook_thread = CreateThread(NULL, 0, hook_thread, NULL, 0, NULL);
     return 1;
 }
 
@@ -776,10 +748,8 @@ __declspec(dllexport) void hp_close(void) {
     if (g_ini_dirty) save_settings();
     save_tasks();
     if (g_nid.hWnd) Shell_NotifyIconW(NIM_DELETE, &g_nid);
-    if (g_hook_tid) PostThreadMessageW(g_hook_tid, WM_QUIT, 0, 0);
     if (g_pet) DestroyWindow(g_pet);
     if (g_bubble) DestroyWindow(g_bubble);
     if (g_panel) DestroyWindow(g_panel);
-    if (g_hook_thread) { WaitForSingleObject(g_hook_thread, 500); CloseHandle(g_hook_thread); g_hook_thread = NULL; }
 }
 

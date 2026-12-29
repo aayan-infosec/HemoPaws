@@ -1,8 +1,9 @@
 # HemoPaws for Windows (Blood + minimal Win32 bridge)
 
-Status: **source-complete increment, NOT yet compiled into an .exe and NOT run on Windows.**
-`blood check` and `blood test` pass on the Blood package. The Linux cross-build attempt stopped at
-the first missing Windows SDK header (`windows.h`); see [Build](#build).
+Status: **0.1 Windows x64 build produced and smoke-tested under Wine.** The native
+`dist/windows/HemoPaws.exe` PE32+ GUI binary is built with Blood + clang/lld-link using a local
+Windows SDK/CRT fetched by `xwin`; it starts under Wine 11.23, creates `%APPDATA%/HemoPaws`,
+and records "App opened" in `audit.log`. Native Windows 10/11 hand-testing is still pending.
 
 Approach (option 5A): keep Blood as the core/state machine and UI copy, and put only the
 platform glue in a small C bridge (`win32.c`) instead of porting the GTK bridge.
@@ -97,68 +98,25 @@ dist\windows\HemoPaws.exe
 application icon if missing). Right-click the tray icon or the cat for the menu; double-click the cat
 or tray icon to open controls. Settings/tasks/audit are written to `%APPDATA%\HemoPaws`.
 
-### Cross-build from Linux (attempt here)
+### Cross-build from Linux (verified)
 
-`sh tools/windows/cross-build.sh` → see `dist/windows/cross-build.log`:
+The portable SDK/CRT lives in `windows/.toolchain/xwin` (fetched with `xwin`, gitignored).
+Build and package:
 
-```
-== host: Linux 6.18.71-1-lts x86_64
-== blood: blood 0.0.25 (store vintage #e480e909)
-== clang: clang version 23.1.7
-== lld-link: /usr/bin/lld-link
-== mingw gcc: missing
-== wine: wine-11.23
-== windows.h in default clang include path: no
-== build command: blood build windows.main --release --target x86_64-pc-windows-msvc -o dist/windows/HemoPaws.exe
-error: native link failed for windows.main -> ../dist/windows/HemoPaws.exe
-/home/aayan/opt/AI_Projects/Workbench/HemoPaws/windows/win32.c: clang exited 1
-/home/aayan/opt/AI_Projects/Workbench/HemoPaws/windows/win32.c:7:10: fatal error: 'windows.h' file not found
-    7 | #include <windows.h>
-      |          ^~~~~~~~~~~
-1 error generated.
-== exit code: 1
-== artifact: none (no exe was produced)
+```sh
+sh tools/windows/cross-build.sh
+# or directly:
+sh windows/build.sh
 ```
 
-Exact blocker: this Linux host has clang 23.1.7, lld-link and Wine 11.23, but no Windows SDK /
-MSVC CRT (no `windows.h`, no `kernel32.lib`), no mingw-w64. Wine's bundled `/usr/include/wine/windows`
-headers and `/usr/lib/wine/*-windows/libkernel32.a` are for building Wine itself, not a supported
-Blood Windows sysroot; mixing them with the glibc headers fails immediately and linking would still
-need the MSVC CRT/lib set. No `dist/windows/HemoPaws.exe` exists. Blood's front-end accepted the
-package (`blood check`/`blood test` pass); failure is in the native C/link step.
+The script exports `INCLUDE`/`LIB` for the xwin headers and libraries, compiles
+`windows.main` for `windows-x64` with Blood, and writes:
 
-Installing the Windows SDK/MSVC CRT is deliberately out of scope here (no system package changes),
-which is why the supported path is building on a Windows machine with the commands above.
+- `dist/windows/HemoPaws.exe`
+- `dist/windows/assets/` (`hemopaws.ico`, `icon.png`, `cat.png`)
+- `dist/windows/HemoPaws-0.1-windows-x64.zip`
 
-## Unverified items / known risks
+Wine smoke: `WINEPREFIX=$PWD/windows/.toolchain/wineprefix wine dist/windows/HemoPaws.exe`
+stays running and writes `%APPDATA%/HemoPaws/{settings.ini,audit.log}`. The Windows bridge has
+**no global keyboard/mouse hooks** (privacy parity with Linux); activity reacts to in-app input.
 
-Nothing below has been executed on Windows; treat the Win32 bridge as uncompiled code.
-- **No compile or syntax check of `win32.c` against real Windows SDK headers has happened.** A partial
-  syntax pass against Wine's headers reached only the first include: MSVC-only CRT functions
-  (`_snwprintf`, `_wfopen`, `fwprintf`) are declared by MSVC's `<stdio.h>`, present on Windows-target
-  clang, but `#include <mmsystem.h>` was added for `PlaySound` after that pass and has not been
-  re-verified either.
-- **Entry point**: `win32.c` deliberately defines no `WinMain`; it assumes Blood's Windows runtime
-  provides the `/SUBSYSTEM:WINDOWS` entry and calls `main`. If Blood expects a console subsystem or a
-  user `WinMain`, the link or startup will need a small adjustment (e.g. drop `/SUBSYSTEM:WINDOWS` to
-  test with a console).
-- **Exported FFI names/ABI** (`hp_*` taking `const char*` from `std.ffi.CStr`, `u64`-free signatures)
-  follow the same pattern as `planner/bridge.c`, but were not link-tested.
-- **Layered cat rendering**: `DrawIconEx` into a 32-bpp DIB followed by manual premultiplication is
-  expected to give per-pixel alpha; if the icon renders opaque or clipped, switch to WIC/GDI+ PNG
-  loading of `assets\cat.png` (kept in the package for that reason).
-- **Hooks**: low-level hooks require a message pump on their thread (implemented) and may be blocked
-  by some security software; hook handle setup failure is silent.
-- **Click vs. drag**: press discards queued clicks (`g_qh = g_qt`) to debounce; threshold 4 px / 650 ms
-  is untested by hand.
-- **Bubble hit-testing** uses `WS_EX_TRANSPARENT` + `HTTRANSPARENT`; confirm it does not swallow
-  clicks in practice.
-- **Settings write frequency**: `hp_set` writes the INI on each change; Blood persists the resume
-  timer (id 79) and rounds (id 80) only on exit, so a crash/kill loses the in-progress timer.
-- **Panel layout** is fixed-pixel; high-DPI scaling comes only from the process DPI awareness and font
-  sizing, not per-monitor v2 handling. `Start / Pause` button label is not updated (status text is).
-- **Tray/menu IDs** 90–92 are persisted in INI as corner/size hints; absolute dragged positions use
-  INI keys `s93`/`s94`.
-- `Desktop.task(c"")` in `main.blood` is currently a no-op kept for FFI parity; the panel reads the
-  current task from the Win32 task list directly.
-- Wine was not used for a runtime test because there is no exe to run.
