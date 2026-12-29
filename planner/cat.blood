@@ -1400,6 +1400,112 @@ priv fn cat_draw_hat(ctx: CatCtx) needs { Cairo, Math } {
         cat_star_path(cr, 60.0, 16.0, 8.0, 3.2, 4, 0.0)
         Cairo.fill(cr)
         Cairo.restore(cr)
+    } else if kind == 10 {
+        // Full-face "Clove" mask: original lilac/magenta mask with plum bob panels,
+        // butterfly emblem, magenta lenses and animated eyes that follow the cursor.
+        // Hair bob behind the mask
+        let hair = cat_hx("#2b173f")
+        let hair_hi = cat_hx("#6d2d82")
+        let hair_edge = cat_hx("#150b22")
+        Cairo.save(cr)
+        Cairo.move_to(cr, -128.0, -112.0)
+        Cairo.curve_to(cr, -178.0, -70.0, -180.0, 30.0, -156.0, 96.0)
+        Cairo.curve_to(cr, -168.0, 132.0, -132.0, 154.0, -108.0, 128.0)
+        Cairo.curve_to(cr, -88.0, 108.0, -86.0, 56.0, -96.0, 10.0)
+        Cairo.close_path(cr)
+        cat_lin2(cr, -160.0, -90.0, -108.0, 140.0, hair, hair_hi)
+        Cairo.fill_preserve(cr)
+        cat_setc(cr, hair_edge, 0.9); Cairo.set_line_width(cr, 4.0); Cairo.stroke(cr)
+        Cairo.move_to(cr, 128.0, -112.0)
+        Cairo.curve_to(cr, 178.0, -70.0, 180.0, 30.0, 156.0, 96.0)
+        Cairo.curve_to(cr, 168.0, 132.0, 132.0, 154.0, 108.0, 128.0)
+        Cairo.curve_to(cr, 88.0, 108.0, 86.0, 56.0, 96.0, 10.0)
+        Cairo.close_path(cr)
+        cat_lin2(cr, 160.0, -90.0, 108.0, 140.0, hair_hi, hair)
+        Cairo.fill_preserve(cr)
+        cat_setc(cr, hair_edge, 0.9); Cairo.stroke(cr)
+        // top hair cap
+        Cairo.move_to(cr, -132.0, -116.0)
+        Cairo.curve_to(cr, -120.0, -190.0, -50.0, -214.0, 0.0, -214.0)
+        Cairo.curve_to(cr, 50.0, -214.0, 120.0, -190.0, 132.0, -116.0)
+        Cairo.curve_to(cr, 70.0, -150.0, -70.0, -150.0, -132.0, -116.0)
+        Cairo.close_path(cr)
+        cat_lin2(cr, 0.0, -214.0, 0.0, -116.0, hair_hi, hair)
+        Cairo.fill_preserve(cr)
+        cat_setc(cr, hair_edge, 0.9); Cairo.stroke(cr)
+        // Face mask shell
+        cat_ell(cr, 0.0, 2.0, 124.0, 143.0, 0.0)
+        cat_lin2(cr, 0.0, -141.0, 0.0, 145.0, cat_hx("#f6d4ee"), cat_hx("#8b59c7"))
+        Cairo.fill_preserve(cr)
+        cat_setc(cr, cat_hx("#2a123d"), 0.95); Cairo.set_line_width(cr, 4.5); Cairo.stroke(cr)
+        // soft highlight on forehead
+        cat_ell(cr, 0.0, -74.0, 78.0, 44.0, 0.0)
+        cat_setc(cr, cat_hx("#fff0fb"), 0.28); Cairo.fill(cr)
+        // plum bangs over the top edge
+        Cairo.move_to(cr, -118.0, -102.0)
+        Cairo.curve_to(cr, -78.0, -150.0, -24.0, -158.0, 4.0, -116.0)
+        Cairo.curve_to(cr, 22.0, -146.0, 72.0, -148.0, 118.0, -100.0)
+        Cairo.curve_to(cr, 70.0, -126.0, 26.0, -122.0, -4.0, -90.0)
+        Cairo.curve_to(cr, -38.0, -124.0, -80.0, -120.0, -118.0, -102.0)
+        Cairo.close_path(cr)
+        cat_lin2(cr, -100.0, -150.0, 100.0, -98.0, hair_hi, hair)
+        Cairo.fill_preserve(cr)
+        cat_setc(cr, hair_edge, 0.9); Cairo.set_line_width(cr, 3.5); Cairo.stroke(cr)
+        // butterfly emblem on forehead
+        let wing = cat_hx("#ff6fae")
+        let wing_hi = cat_hx("#ffd0ea")
+        cat_ell(cr, -17.0, -83.0, 16.0, 10.0, -0.45); cat_setc(cr, wing, 0.98); Cairo.fill(cr)
+        cat_ell(cr, 17.0, -83.0, 16.0, 10.0, 0.45); Cairo.fill(cr)
+        cat_ell(cr, -12.0, -70.0, 10.0, 7.0, 0.35); cat_setc(cr, wing_hi, 0.95); Cairo.fill(cr)
+        cat_ell(cr, 12.0, -70.0, 10.0, 7.0, -0.35); Cairo.fill(cr)
+        cat_ell(cr, 0.0, -77.0, 3.4, 13.0, 0.0); cat_setc(cr, cat_hx("#3b1a4f"), 1.0); Cairo.fill(cr)
+        cat_star_path(cr, 0.0, -92.0, 5.0, 2.0, 4, 0.0); cat_setc(cr, cat_hx("#fff0fb"), 0.95); Cairo.fill(cr)
+        // animated mask eyes (gaze follows cursor via ctx.look_x/y)
+        for si in 0..2 {
+            let side = if si == 0 { -1.0 } else { 1.0 }
+            let ex = side * 48.0
+            let ey = -24.0
+            // lash / liner
+            cat_ell(cr, ex, ey, 36.0, 33.0, 0.0)
+            cat_setc(cr, cat_hx("#2a123d"), 0.95); Cairo.fill(cr)
+            cat_ell(cr, ex, ey, 31.0, 28.0, 0.0)
+            cat_lin2(cr, ex, ey - 28.0, ex, ey + 28.0, cat_hx("#fff5fb"), cat_hx("#e8cdf5"))
+            Cairo.fill(cr)
+            let ix = ex + ctx.look_x * 10.0
+            let iy = ey + ctx.look_y * 7.0
+            cat_rad3(cr, ix, iy, 20.0, cat_hx("#ff9bd0"), cat_hx("#ff4fa3"), cat_hx("#b81f6c"), ix, iy)
+            Cairo.arc(cr, ix, iy, 20.0, 0.0, CAT_TAU); Cairo.fill(cr)
+            cat_ell(cr, ix, iy, 7.5, 14.0, 0.0); cat_setc(cr, cat_hx("#1a0d24"), 1.0); Cairo.fill(cr)
+            cat_ell(cr, ix - 7.0, iy - 9.0, 5.2, 5.2, 0.0); cat_setc(cr, cat_white(), 0.95); Cairo.fill(cr)
+            cat_ell(cr, ix + 7.0, iy + 6.0, 2.4, 2.4, 0.0); cat_setc(cr, cat_white(), 0.75); Cairo.fill(cr)
+            // upper lash flick
+            Cairo.set_line_cap(cr, CAT_CAP_ROUND); Cairo.set_line_width(cr, 5.0); cat_setc(cr, cat_hx("#2a123d"), 0.95)
+            Cairo.move_to(cr, ex + side * 24.0, ey - 22.0)
+            Cairo.curve_to(cr, ex + side * 34.0, ey - 30.0, ex + side * 40.0, ey - 26.0, ex + side * 43.0, ey - 20.0)
+            Cairo.stroke(cr)
+            // brow
+            Cairo.set_line_width(cr, 4.0); cat_setc(cr, cat_hx("#4a2262"), 0.9)
+            Cairo.move_to(cr, ex - side * 22.0, ey - 40.0)
+            Cairo.curve_to(cr, ex - side * 10.0, ey - 47.0, ex + side * 10.0, ey - 47.0, ex + side * 24.0, ey - 40.0)
+            Cairo.stroke(cr)
+            // blush
+            cat_ell(cr, side * 85.0, 30.0, 20.0, 10.0, 0.0)
+            cat_setc(cr, cat_hx("#ff78b7"), 0.30); Cairo.fill(cr)
+        }
+        // nose
+        Cairo.move_to(cr, -8.0, 34.0); Cairo.curve_to(cr, -3.0, 29.0, 3.0, 29.0, 8.0, 34.0)
+        Cairo.curve_to(cr, 4.0, 40.0, -4.0, 40.0, -8.0, 34.0); Cairo.close_path(cr)
+        cat_setc(cr, cat_hx("#d64a8e"), 0.9); Cairo.fill(cr)
+        // smile
+        Cairo.set_line_width(cr, 4.0); Cairo.set_line_cap(cr, CAT_CAP_ROUND); cat_setc(cr, cat_hx("#5b2370"), 0.95)
+        Cairo.move_to(cr, -20.0, 58.0); Cairo.curve_to(cr, -8.0, 67.0, 8.0, 67.0, 20.0, 58.0); Cairo.stroke(cr)
+        Cairo.move_to(cr, -24.0, 56.0); Cairo.line_to(cr, -28.0, 52.0); Cairo.stroke(cr)
+        Cairo.move_to(cr, 24.0, 56.0); Cairo.line_to(cr, 28.0, 52.0); Cairo.stroke(cr)
+        // butterfly hair clip on left bob
+        cat_ell(cr, -102.0, -58.0, 15.0, 9.0, -0.5); cat_setc(cr, cat_hx("#ff6fae"), 0.98); Cairo.fill(cr)
+        cat_ell(cr, -96.0, -42.0, 12.0, 7.0, 0.35); cat_setc(cr, cat_hx("#c77dff"), 0.98); Cairo.fill(cr)
+        cat_ell(cr, -99.0, -50.0, 3.0, 10.0, -0.2); cat_setc(cr, cat_hx("#2a123d"), 1.0); Cairo.fill(cr)
+        Cairo.restore(cr)
     }
     Cairo.restore(cr)
 }
@@ -2376,7 +2482,7 @@ pub fn hp_draw(cr: u64, w: i32, h: i32, coat: i32, hat: i32, glasses: i32, neck:
     props: i32, pose: i32, ms: i32) needs { Cairo, Math, Desktop } {
     if w <= 0 || h <= 0 { return }
     let coat_i = cat_clamp_i(coat, 0, 10)
-    let hat_i = if hat >= 1 && hat <= 9 { hat } else { 0 }
+    let hat_i = if hat >= 1 && hat <= 10 { hat } else { 0 }
     let glasses_i = if glasses >= 1 && glasses <= 5 { glasses } else { 0 }
     let neck_i = if neck >= 1 && neck <= 5 { neck } else { 0 }
     let pose_i = cat_clamp_i(pose, 0, 3)

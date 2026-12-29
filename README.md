@@ -64,7 +64,7 @@ a desktop with an AppIndicator extension).
 - **Week:** pick a day from the dropdown to review completed tasks and focus time.
 - **Cat tab:** choose a skin (Moonwisp, Emberveil, Ashfable, Boneshade, Ivory Haunt, Mistpurr,
   Midnight Charm, Patchwork Spook, Dusk Lantern, Cloud Phantom, Clove — pink-violet butterfly-inspired palette), hats (including Ghost Hood,
-  Pumpkin Cap, Moon Halo), glasses (including Monocle), collar (including Moon Charm), desk
+  Pumpkin Cap, Moon Halo, Clove Mask), glasses (including Monocle), collar (including Moon Charm), desk
   items (**Keyboard**, **Mouse**), size, key sounds, and whether the cat **reacts to keyboard
   activity** inside HemoPaws. The keyboard shows numbers, QWERTY rows, a spacebar and animated
   paws; the mouse highlights on click. The desk clock is off by default and can be enabled with

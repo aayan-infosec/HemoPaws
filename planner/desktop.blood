@@ -92,7 +92,7 @@ fn setup_ui() needs { Desktop } {
     Desktop.widget(34,31,4,c"")
     Desktop.widget(35,12,7,c"Cat")
     Desktop.widget(40,35,8,c"Moonwisp|Emberveil|Ashfable|Boneshade|Ivory Haunt|Mistpurr|Midnight Charm|Patchwork Spook|Dusk Lantern|Cloud Phantom|Clove")
-    Desktop.widget(41,35,8,c"No hat|Beanie|Top hat|Party hat|Crown|Beret|Wizard|Ghost Hood|Pumpkin Cap|Moon Halo")
+    Desktop.widget(41,35,8,c"No hat|Beanie|Top hat|Party hat|Crown|Beret|Wizard|Ghost Hood|Pumpkin Cap|Moon Halo|Clove Mask")
     Desktop.widget(42,35,8,c"No glasses|Round|Heart|Sunglasses|Star|Monocle")
     Desktop.widget(43,35,8,c"No collar|Bell|Bow tie|Scarf|Bandana|Moon Charm")
     Desktop.widget(44,35,9,c"Keyboard")

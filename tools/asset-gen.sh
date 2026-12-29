@@ -15,7 +15,7 @@ if [ ! -x bin/HemoPaws ] || [ planner/cat.blood -nt bin/HemoPaws ] || [ planner/
 fi
 
 # The Blood entry point renders the 680x680 logical stage into a 512x512 PNG
-# (coat 10 Clove, no hat/glasses, Bell collar, no props, awake pose, t=1.3s).
+# (coat 10 Clove, hat 10 Clove Mask, Bell collar, no props, awake pose, t=1.3s).
 HEMOPAWS_RENDER_ICON=1 ./bin/HemoPaws
 
 cp -f icon.png browser-extension/cat.png
@@ -50,7 +50,7 @@ cat > shared/generated/manifest.json <<JSON
     "shared/generated/cat.png": { "role": "Shared cat PNG", "sha256": "$sha", "bytes": $size }
   },
   "variants": ["Moonwisp", "Emberveil", "Ashfable", "Boneshade", "Ivory Haunt", "Mistpurr", "Midnight Charm", "Patchwork Spook", "Dusk Lantern", "Cloud Phantom", "Clove"],
-  "custom_items": {"hats": ["Ghost Hood", "Pumpkin Cap", "Moon Halo"], "glasses": ["Monocle"], "collars": ["Moon Charm"]},
+  "custom_items": {"hats": ["Ghost Hood", "Pumpkin Cap", "Moon Halo", "Clove Mask"], "glasses": ["Monocle"], "collars": ["Moon Charm"]},
   "palette": { "coat": "#25242e", "bone": "#ecdcb6", "eyes": "#ffb347", "moonlit_bells": "D minor pentatonic" }
 }
 JSON
