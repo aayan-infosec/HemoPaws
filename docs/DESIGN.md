@@ -1,6 +1,6 @@
 # Moonlit Marrow
 
-Direction: a quiet late-night desk lit by one warm ember — soot and ink neutrals (#121116, #1c1a22, #ece4d4, #b9b0a1, #857d70), an editorial serif for spoken text, mono only for small meta, and one oxblood accent (#8e2f3f) as the brand collar mark. Ember amber (#d99a4e) is reserved for live focus status. No gradients, glows, emoji, exclamation marks, gore or splatter.
+Direction: a quiet late-night desk lit by one warm ember — deep plum night (#1f1a24) with ink and bone neutrals (#121116, #1c1a22, #ece4d4, #b9b0a1, #857d70), an editorial serif for spoken text, mono only for small meta, and one oxblood accent (#8e2f3f) as the brand collar mark. The default companion is the Patchwork Spook tuxedo cat in a red Beret with a Bell collar, keyboard and mouse. Ember amber (#d99a4e) is reserved for live focus status. No gradients, glows, emoji, exclamation marks, gore or splatter.
 
 ## Old-look audit
 

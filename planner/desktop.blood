@@ -49,7 +49,7 @@ fn setting(id: i32, fallback: i32) needs { Desktop } {
 }
 
 fn setup_ui() needs { Desktop } {
-    Desktop.css(c"/* Moonlit Marrow: ink/soot neutrals with one oxblood accent. */ window, notebook, viewport, stack {background:#121116;color:#ece4d4;} label {color:#b9b0a1;} button, entry, spinbutton {background:#26232d;border:1px solid #3a3540;border-radius:9px;padding:8px 12px;min-height:18px;color:#ece4d4;box-shadow:none;text-shadow:none;outline-color:#8e2f3f;} button:hover {background:#322e3a;border-color:#4a4452;} button:active, button:checked {background:#1c1a22;border-color:#8e2f3f;} button:disabled {color:#857d70;background:#1c1a22;} entry:focus, spinbutton:focus {border-color:#8e2f3f;} entry selection {background:#8e2f3f;color:#ece4d4;} spinbutton button {padding:4px 8px;border-radius:8px;} #pet {background:transparent;} #primary {background:#ece4d4;border-color:#ece4d4;color:#121116;font-weight:bold;} #primary:hover {background:#f6efe1;border-color:#f6efe1;} #primary:active {background:#d6cebe;border-color:#d6cebe;} #banner {font:bold 32px monospace;color:#ece4d4;} #note {background:#1c1a22;border:1px solid #8e2f3f;border-radius:9px;padding:8px 12px;} #note label {color:#b9b0a1;} #headline {font:bold 17px sans-serif;color:#ece4d4;} notebook header {background:#1c1a22;border-bottom:1px solid #2c2833;} notebook tab {padding:8px 12px;border-radius:8px;color:#857d70;border:0;background:transparent;box-shadow:none;} notebook tab:hover {color:#b9b0a1;} tab:checked {background:#26232d;color:#ece4d4;border-bottom:2px solid #8e2f3f;} check, radio {background:#26232d;border:1px solid #4a4452;} check:checked, radio:checked {background:#8e2f3f;border-color:#8e2f3f;color:#ece4d4;} scale trough {background:#26232d;border-radius:8px;min-height:4px;} scale highlight {background:#ece4d4;border-radius:8px;} scale slider {background:#ece4d4;border:0;border-radius:8px;box-shadow:none;} scrollbar {background:transparent;border:0;} scrollbar slider {background:#3a3540;border-radius:8px;min-width:6px;min-height:6px;} tooltip, tooltip.background {background:#1c1a22;color:#ece4d4;border:1px solid #3a3540;} menu, menuitem {background:#1c1a22;color:#ece4d4;} menuitem:hover {background:#26232d;} ")
+    Desktop.css(c"/* Moonlit Marrow classic: deep plum night with one oxblood accent. */ window, notebook, viewport, stack {background:#1f1a24;color:#ece4d4;} label {color:#b9b0a1;} button, entry, spinbutton {background:#26232d;border:1px solid #3a3540;border-radius:9px;padding:8px 12px;min-height:18px;color:#ece4d4;box-shadow:none;text-shadow:none;outline-color:#8e2f3f;} button:hover {background:#322e3a;border-color:#4a4452;} button:active, button:checked {background:#1c1a22;border-color:#8e2f3f;} button:disabled {color:#857d70;background:#1c1a22;} entry:focus, spinbutton:focus {border-color:#8e2f3f;} entry selection {background:#8e2f3f;color:#ece4d4;} spinbutton button {padding:4px 8px;border-radius:8px;} #pet {background:transparent;} #primary {background:#ece4d4;border-color:#ece4d4;color:#121116;font-weight:bold;} #primary:hover {background:#f6efe1;border-color:#f6efe1;} #primary:active {background:#d6cebe;border-color:#d6cebe;} #banner {font:bold 32px monospace;color:#ece4d4;} #note {background:#1c1a22;border:1px solid #8e2f3f;border-radius:9px;padding:8px 12px;} #note label {color:#b9b0a1;} #headline {font:bold 17px sans-serif;color:#ece4d4;} notebook header {background:#1c1a22;border-bottom:1px solid #2c2833;} notebook tab {padding:8px 12px;border-radius:8px;color:#857d70;border:0;background:transparent;box-shadow:none;} notebook tab:hover {color:#b9b0a1;} tab:checked {background:#26232d;color:#ece4d4;border-bottom:2px solid #8e2f3f;} check, radio {background:#26232d;border:1px solid #4a4452;} check:checked, radio:checked {background:#8e2f3f;border-color:#8e2f3f;color:#ece4d4;} scale trough {background:#26232d;border-radius:8px;min-height:4px;} scale highlight {background:#ece4d4;border-radius:8px;} scale slider {background:#ece4d4;border:0;border-radius:8px;box-shadow:none;} scrollbar {background:transparent;border:0;} scrollbar slider {background:#3a3540;border-radius:8px;min-width:6px;min-height:6px;} tooltip, tooltip.background {background:#1c1a22;color:#ece4d4;border:1px solid #3a3540;} menu, menuitem {background:#1c1a22;color:#ece4d4;} menuitem:hover {background:#26232d;} ")
     Desktop.widget(10,0,0,c"HemoPaws")
     Desktop.widget(11,0,0,c"HemoPaws companion")
     Desktop.style(11,c"pet")
@@ -92,7 +92,7 @@ fn setup_ui() needs { Desktop } {
     Desktop.set(33,0)
     Desktop.widget(34,31,4,c"")
     Desktop.widget(35,12,7,c"Cat")
-    Desktop.widget(40,35,8,c"Moonwisp|Emberveil|Ashfable|Boneshade|Ivory Haunt|Mistpurr|Midnight Charm|Patchwork Spook|Dusk Lantern|Cloud Phantom|Clove")
+    Desktop.widget(40,35,8,c"Moonwisp|Emberveil|Ashfable|Patchwork Spook|Boneshade|Mistpurr|Midnight Charm|Dusk Lantern|Tortie|Cloud Phantom|Clove")
     Desktop.widget(41,35,8,c"No hat|Beanie|Top hat|Party hat|Crown|Beret|Wizard|Ghost Hood|Pumpkin Cap|Moon Halo|Clove Mask")
     Desktop.widget(42,35,8,c"No glasses|Round|Heart|Sunglasses|Star|Monocle")
     Desktop.widget(43,35,8,c"No collar|Bell|Bow tie|Scarf|Bandana|Moon Charm")
@@ -101,10 +101,10 @@ fn setup_ui() needs { Desktop } {
     Desktop.widget(47,35,9,c"React to keyboard activity")
     Desktop.widget(48,35,8,c"Small|Medium|Large")
     Desktop.widget(49,35,8,c"Silent keys|Soft keys|Clicky keys|Wooden keys")
-    setting(40,1)
-    setting(41,0)
+    setting(40,3)
+    setting(41,5)
     setting(42,0)
-    setting(43,0)
+    setting(43,1)
     setting(44,1)
     setting(45,1)
     setting(47,1)

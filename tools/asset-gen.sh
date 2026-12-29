@@ -46,9 +46,10 @@ cat > shared/generated/manifest.json <<JSON
     "shared/generated/icon.png": { "role": "Shared icon PNG", "sha256": "$sha", "bytes": $size },
     "shared/generated/cat.png": { "role": "Shared cat PNG", "sha256": "$sha", "bytes": $size }
   },
-  "variants": ["Moonwisp", "Emberveil", "Ashfable", "Boneshade", "Ivory Haunt", "Mistpurr", "Midnight Charm", "Patchwork Spook", "Dusk Lantern", "Cloud Phantom", "Clove"],
+  "variants": ["Moonwisp", "Emberveil", "Ashfable", "Patchwork Spook", "Boneshade", "Mistpurr", "Midnight Charm", "Dusk Lantern", "Tortie", "Cloud Phantom", "Clove"],
+  "defaults": { "coat": 3, "coat_name": "Patchwork Spook", "hat": 5, "hat_name": "Beret", "neck": 1, "neck_name": "Bell", "props": "Keyboard, Mouse" },
   "custom_items": {"hats": ["Ghost Hood", "Pumpkin Cap", "Moon Halo", "Clove Mask"], "glasses": ["Monocle"], "collars": ["Moon Charm"]},
-  "palette": { "coat": "#25242e", "bone": "#ecdcb6", "eyes": "#ffb347", "moonlit_bells": "D minor pentatonic" }
+  "palette": { "background": "#1f1a24", "coat": "#1c1b25", "bone": "#ecdcb6", "eyes": "#ffb13b", "moonlit_bells": "D minor pentatonic" }
 }
 JSON
 echo "assets regenerated: icon.png browser-extension/cat.png shared/generated/{hero,icon,cat}.png shared/generated/manifest.json"

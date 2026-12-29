@@ -6,6 +6,8 @@
 
 ## Preview
 
+![HemoPaws default theme: Patchwork Spook tuxedo cat in a red beret](docs/images/default-theme.png)
+
 ![HemoPaws focus timer on Linux](docs/images/linux-focus.png)
 
 | Classic cat | Blood Mode |
@@ -21,7 +23,7 @@
 ## Features
 
 - **Focus timer** with tasks, weekly review and a local audit log.
-- **Cat companion** with eleven skins, hats, glasses, collars, desk items and size controls. The classic tuxedo cat in a red beret sits at a full keyboard, with cursor-following eyes, petting and click sounds.
+- **Cat companion** with eleven skins, hats, glasses, collars, desk items and size controls. The default theme is the Patchwork Spook tuxedo cat in a red beret with a bell collar, keyboard and mouse, with cursor-following eyes, petting and click sounds.
 - **Blood Mode** turns the cat crimson with bone markings and blood-drop doodles.
 - **Focus sounds** with eleven locally synthesized channels and two mixes.
 - **Guard** with an optional browser extension that covers distracting sites during focus.

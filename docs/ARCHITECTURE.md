@@ -42,8 +42,11 @@ The Blood `extern service Desktop` in `planner/desktop.blood` is a 1:1 FFI mirro
 The theme lives in the `Desktop.css(c"...")` call in `planner/desktop.blood` (widget IDs and
 behavior untouched):
 
-- Ink/soot neutral ramp: background `#121116`, surfaces `#1c1a22` / `#26232d`, hover `#322e3a`,
+- Deep plum night background `#1f1a24`, surfaces `#1c1a22` / `#26232d`, hover `#322e3a`,
   hairline borders `#3a3540` / `#4a4452`.
+- Default companion: coat index 3 (Patchwork Spook tuxedo), hat index 5 (red Beret), collar
+  index 1 (Bell), keyboard and mouse on. Skin list order matches palette order in
+  `planner/cat.blood`.
 - Text: primary `#ece4d4`, secondary `#b9b0a1`, muted `#857d70`.
 - One accent, oxblood `#8e2f3f`: note border, focus borders, checked tabs/checks/radios,
   text selection, active outlines.
