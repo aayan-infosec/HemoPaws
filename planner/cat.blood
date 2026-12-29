@@ -125,43 +125,43 @@ priv fn cat_hx(s: str) -> CatCol {
 priv fn cat_pal_of(i: i32) -> CatPal {
     let k = cat_clamp_i(i, 0, 9)
     if k == 1 {
-        // Ember Soot: warm charcoal tabby
+        // Emberveil: warm charcoal tabby
         return CatPal { base: cat_hx("#2b2421"), light: cat_hx("#40352e"), dark: cat_hx("#171210"), belly: cat_hx("#e5d3ac"),
             stripe: cat_hx("#b39b72"), eye: cat_hx("#ffa23a"), inner: cat_hx("#6b4149"), nose: cat_hx("#d68f7e"),
             outline: cat_hx("#110d0c"), pattern: 1 }
     }
     if k == 2 {
-        // Ash Tabby: slate soot with bone stripes
+        // Ashfable: slate soot with bone stripes
         return CatPal { base: cat_hx("#393b47"), light: cat_hx("#4f5162"), dark: cat_hx("#21222c"), belly: cat_hx("#dfd2b4"),
             stripe: cat_hx("#b6a682"), eye: cat_hx("#ffc24d"), inner: cat_hx("#6a4a5c"), nose: cat_hx("#cc9a8c"),
             outline: cat_hx("#191a22"), pattern: 1 }
     }
     if k == 3 {
-        // Tuxedo: ink cat with an ivory bone bib
+        // Patchwork Spook: ink cat with an ivory bone bib
         return CatPal { base: cat_hx("#1c1b25"), light: cat_hx("#2e2d3b"), dark: cat_hx("#0f0f16"), belly: cat_hx("#efe3c4"),
             stripe: cat_hx("#0f0f16"), eye: cat_hx("#ffb13b"), inner: cat_hx("#654251"), nose: cat_hx("#d59a86"),
             outline: cat_hx("#0b0a10"), pattern: 2 }
     }
     if k == 4 {
-        // Bone White: pale ivory ghost cat with ink markings
+        // Boneshade: pale ivory ghost cat with ink markings
         return CatPal { base: cat_hx("#d9d0bd"), light: cat_hx("#f0e8d7"), dark: cat_hx("#9a917f"), belly: cat_hx("#f6efdf"),
             stripe: cat_hx("#b6ab93"), eye: cat_hx("#ffb84a"), inner: cat_hx("#c98f8f"), nose: cat_hx("#d39c8b"),
             outline: cat_hx("#6c6458"), pattern: 0 }
     }
     if k == 5 {
-        // Moon Siamese: ivory seal with ink points
+        // Mistpurr: ivory seal with ink points
         return CatPal { base: cat_hx("#d8cdb6"), light: cat_hx("#eee5d1"), dark: cat_hx("#221f29"), belly: cat_hx("#f2e9d6"),
             stripe: cat_hx("#2b2833"), eye: cat_hx("#ffae3d"), inner: cat_hx("#5d4050"), nose: cat_hx("#3b3340"),
             outline: cat_hx("#1b1820"), pattern: 3 }
     }
     if k == 6 {
-        // Midnight Blue: dusky ink blue with bone stripes
+        // Midnight Charm: dusky ink blue with bone stripes
         return CatPal { base: cat_hx("#3f4a5c"), light: cat_hx("#57657b"), dark: cat_hx("#262f3e"), belly: cat_hx("#cbc3b0"),
             stripe: cat_hx("#a99d82"), eye: cat_hx("#ffbf4f"), inner: cat_hx("#644a5e"), nose: cat_hx("#b8918d"),
             outline: cat_hx("#1e2531"), pattern: 1 }
     }
     if k == 7 {
-        // Calico: bone ivory with ink and ember patches
+        // Dusk Lantern: bone ivory with ink and ember patches
         return CatPal { base: cat_hx("#ebe0c8"), light: cat_hx("#f8f0de"), dark: cat_hx("#20202a"), belly: cat_hx("#f8f0de"),
             stripe: cat_hx("#2a2832"), eye: cat_hx("#ffb53f"), inner: cat_hx("#c58e8e"), nose: cat_hx("#d39a8c"),
             outline: cat_hx("#7a7162"), pattern: 4 }
@@ -173,12 +173,12 @@ priv fn cat_pal_of(i: i32) -> CatPal {
             outline: cat_hx("#2a2320"), pattern: 5 }
     }
     if k == 9 {
-        // Fluffy Dusk: pale parchment fluff with dark ticking
+        // Cloud Phantom: pale parchment fluff with dark ticking
         return CatPal { base: cat_hx("#c2b295"), light: cat_hx("#e2d4b6"), dark: cat_hx("#6f6350"), belly: cat_hx("#efe3c8"),
             stripe: cat_hx("#9c8a68"), eye: cat_hx("#ffbe4a"), inner: cat_hx("#c39592"), nose: cat_hx("#c99586"),
             outline: cat_hx("#5a5041"), pattern: 6 }
     }
-    // Moonlit Ink: the classic soot-black cat with ivory skull and ribs
+    // Moonwisp: the classic soot-black cat with ivory skull and ribs
     CatPal { base: cat_hx("#25242e"), light: cat_hx("#363442"), dark: cat_hx("#14131a"), belly: cat_hx("#dccca6"),
         stripe: cat_hx("#a89570"), eye: cat_hx("#ffb347"), inner: cat_hx("#5c3b4a"), nose: cat_hx("#d99a86"),
         outline: cat_hx("#0d0c12"), pattern: 0 }
@@ -1473,7 +1473,7 @@ priv fn cat_draw_head(ctx: CatCtx) needs { Cairo, Math } {
             cat_setc(cr, p.stripe, 0.82)
         }
     } else if pat == 3 {
-        // Siamese points: soft dark mask, dark ears and brow hint
+        // Mistpurr points: soft dark mask, dark ears and brow hint
         cat_ell(cr, 0.0, 20.0, 112.0, 78.0, 0.0)
         cat_rad2a(cr, 0.0, 20.0, 115.0, p.dark, 0.78, 0.72, p.dark, 0.55, 0.0, 20.0)
         Cairo.fill(cr)
@@ -1487,7 +1487,7 @@ priv fn cat_draw_head(ctx: CatCtx) needs { Cairo, Math } {
         cat_setc(cr, p.dark, 0.22)
         Cairo.fill(cr)
     } else if pat == 4 {
-        // Calico patches
+        // Dusk Lantern patches
         let orange = cat_hx("#f0a14e")
         let orange_d = cat_hx("#dd8438")
         let ink = cat_hx("#3b3030")
@@ -1542,7 +1542,7 @@ priv fn cat_draw_head(ctx: CatCtx) needs { Cairo, Math } {
         cat_setc(cr, cat_hx("#3d2d29"), 0.9)
         Cairo.fill(cr)
     } else if pat == 2 {
-        // Tuxedo: cat_white blaze, muzzle and cheeks
+        // Patchwork Spook: cat_white blaze, muzzle and cheeks
         let cream = cat_hx("#fffdf8")
         cat_setc(cr, cream, 0.98)
         cat_ell(cr, 0.0, 80.0, 94.0, 54.0, 0.0)
@@ -1993,9 +1993,9 @@ priv fn cat_draw_keyboard(ctx: CatCtx) needs { Cairo, Math } {
                     Cairo.save(cr)
                     cat_setc(cr, cat_hx("#1b1824"), if down { 1.0 } else { 0.9 })
                     Cairo.select_font_face(cr, c"monospace", 0, 1)
-                    Cairo.set_font_size(cr, 12.0)
+                    Cairo.set_font_size(cr, 14.0)
                     let label: std.ffi.CStr = if r == 0 { nums[c.to_u64()] } else if r == 1 { top[c.to_u64()] } else if r == 2 { home[c.to_u64()] } else { bottom[c.to_u64()] }
-                    Cairo.move_to(cr, x + kw * 0.5 - 3.8, y + 11.9)
+                    Cairo.move_to(cr, x + kw * 0.5 - 4.4, y + 12.4)
                     Cairo.show_text(cr, label)
                     Cairo.restore(cr)
                 }
@@ -2003,7 +2003,7 @@ priv fn cat_draw_keyboard(ctx: CatCtx) needs { Cairo, Math } {
         }
     }
     // status light
-    Cairo.arc(cr, 189.0, -31.0, 4.0, 0.0, CAT_TAU)
+    Cairo.arc(cr, 198.0, -37.0, 3.6, 0.0, CAT_TAU)
     cat_setc(cr, if ctx.sleep { cat_hx("#f0b15b") } else { cat_hx("#7ee0a3") }, 0.95)
     Cairo.fill(cr)
     Cairo.restore(cr)

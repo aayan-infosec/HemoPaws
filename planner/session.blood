@@ -120,7 +120,7 @@ fn respond(id: i32,mut s: Session,mut m: Mixer,now: i32) needs { Desktop } {
     else if id == 24 || (id >= 26 && id <= 29) { task_action(id) }
     else if id == 33 { week() }
     else if id == 38 || id == 39 || id == 50 { preset(id) }
-    else if (id >= 40 && id <= 49) || id == 63 || (id >= 68 && id <= 74) {
+    else if (id >= 40 && id <= 49) || id == 63 || (id >= 68 && id <= 74) || id == 76 {
         persist_setting(id)
         if id == 68+s.kind && s.running == 0 { reset_clock(mut s) }
     } else if id == 64 || id == 65 || id == 85 {

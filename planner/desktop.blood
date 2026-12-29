@@ -35,6 +35,7 @@ extern service Desktop {
     fn focus_task() = "hp_focus_task"
     fn key_mask() -> i64 = "hp_key_mask"
     fn evdev() -> i32 = "hp_evdev"
+    fn keyboard() -> i32 = "hp_keyboard"
     fn mouse_down() -> i32 = "hp_mouse_down"
     fn gaze_x() -> i32 = "hp_gaze_x"
     fn gaze_y() -> i32 = "hp_gaze_y"
@@ -90,14 +91,13 @@ fn setup_ui() needs { Desktop } {
     Desktop.set(33,0)
     Desktop.widget(34,31,4,c"")
     Desktop.widget(35,12,7,c"Cat")
-    Desktop.widget(40,35,8,c"Black|Ginger|Grey tabby|Tuxedo|White|Siamese|Russian Blue|Calico|Tortoiseshell|Fluffy")
-    Desktop.widget(41,35,8,c"No hat|Beanie|Top hat|Party hat|Crown|Beret|Wizard")
-    Desktop.widget(42,35,8,c"No glasses|Round|Heart|Sunglasses|Star")
-    Desktop.widget(43,35,8,c"No collar|Bell|Bow tie|Scarf|Bandana")
+    Desktop.widget(40,35,8,c"Moonwisp|Emberveil|Ashfable|Boneshade|Ivory Haunt|Mistpurr|Midnight Charm|Patchwork Spook|Dusk Lantern|Cloud Phantom")
+    Desktop.widget(41,35,8,c"No hat|Beanie|Top hat|Party hat|Crown|Beret|Wizard|Ghost Hood|Pumpkin Cap|Moon Halo")
+    Desktop.widget(42,35,8,c"No glasses|Round|Heart|Sunglasses|Star|Monocle")
+    Desktop.widget(43,35,8,c"No collar|Bell|Bow tie|Scarf|Bandana|Moon Charm")
     Desktop.widget(44,35,9,c"Keyboard")
     Desktop.widget(45,35,9,c"Mouse")
-    Desktop.widget(46,35,9,c"Clock")
-    Desktop.widget(47,35,9,c"React to input activity")
+    Desktop.widget(47,35,9,c"React to keyboard activity")
     Desktop.widget(48,35,8,c"Small|Medium|Large")
     Desktop.widget(49,35,8,c"Silent keys|Soft keys|Clicky keys|Wooden keys")
     setting(40,1)
@@ -106,7 +106,6 @@ fn setup_ui() needs { Desktop } {
     setting(43,0)
     setting(44,1)
     setting(45,1)
-    setting(46,1)
     setting(47,1)
     setting(48,1)
     setting(49,0)
@@ -159,6 +158,7 @@ fn setup_ui() needs { Desktop } {
     Desktop.widget(72,67,9,c"Quiet breaks in the corner")
     Desktop.widget(73,67,9,c"Automatically resume focus")
     Desktop.widget(74,67,9,c"Purr and timer sounds")
+    Desktop.widget(76,67,9,c"Show clock on cat")
     setting(68,25)
     setting(69,5)
     setting(70,15)
@@ -166,6 +166,7 @@ fn setup_ui() needs { Desktop } {
     setting(72,0)
     setting(73,0)
     setting(74,1)
+    setting(76,0)
     Desktop.widget(75,12,7,c"Audit")
     Desktop.widget(77,75,5,c"Filter events or date and press Enter")
     Desktop.widget(78,75,3,c"Refresh log")

@@ -19,16 +19,10 @@ fn render(s: Session, mut m: Mixer, now: i32, mut inp: InputState) needs { Deskt
     if active == 0 && pose == 1 { pose=0 }
     if s.kind != 0 { pose=3 }
     let sound=Desktop.get(49)
-    if sound > 0 && m.decay == 0 && active == 1 {
-        if ev == 1 {
-            // Evdev available: only a fresh real key-down produces a key sound.
-            let fresh=mask & ~inp.prev_mask
-            if fresh != 0 && now-inp.last_key_sound >= 90 {
-                play_effect(mut m,key_tone(sound),3)
-                inp.last_key_sound=now
-            }
-        } else if pose == 1 && inp.prev_pose != 1 && now-inp.last_key_sound >= 300 {
-            // No readable input devices: the idle pulse acts as a single key event.
+    if sound > 0 && m.decay == 0 && active == 1 && ev == 1 {
+        // Only a fresh real key-down produces a key sound. Cursor movement and clicks never do.
+        let fresh=mask & ~inp.prev_mask
+        if fresh != 0 && now-inp.last_key_sound >= 90 {
             play_effect(mut m,key_tone(sound),3)
             inp.last_key_sound=now
         }
@@ -93,6 +87,11 @@ fn run() -> u8 needs { Desktop, Cairo, Math } {
         if id != 0 { respond(id,mut s,mut m,now) }
         if now-last_status >= 800 || id != 0 {
             guard_status(s)
+            if Desktop.keyboard() == 1 {
+                Desktop.text(89,c"Click the cat for controls. Hold to pet. Drag to move. Keyboard input is active.")
+            } else {
+                Desktop.text(89,c"Keyboard device is not readable. Add your user to the input group (sudo usermod -aG input YOURNAME), log out and back in, and restart HemoPaws.")
+            }
             last_status=now
         }
         if now-frame >= 66 {

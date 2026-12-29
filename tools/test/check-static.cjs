@@ -41,17 +41,17 @@ function manifest() {
 
 function input() {
   const src = read('planner/bridge.c');
-  const m = src.match(/int\s+hp_key_mask\s*\([^)]*\)\s*\{([\s\S]*?)\n\}/);
+  const m = src.match(/int64_t\s+hp_key_mask\s*\([^)]*\)\s*\{([\s\S]*?)\n\}/);
   if (!m) { console.log('hp_key_mask() not found in planner/bridge.c'); process.exit(1); }
   const body = m[1].replace(/\s+/g, ' ').trim();
   const returns = [...body.matchAll(/return\s+([^;]+);/g)].map((r) => r[1].trim());
   if (!returns.length) { console.log(`hp_key_mask() has no return: ${body}`); process.exit(1); }
-  const okReturn = (r) => /^0$/.test(r) || /^1\s*<<\s*\w+$/.test(r) || /^g_atomic_int_get\(\s*&key_bits\s*\)$/.test(r);
+  const okReturn = (r) => /^0$/.test(r) || /^1\s*<<\s*\w+$/.test(r) || /^g_atomic_int_get\(\s*&key_bits\s*\)$/.test(r) || /^__atomic_load_n\(\s*&key_bits\s*,\s*__ATOMIC_RELAXED\s*\)$/.test(r);
   const bad = returns.filter((r) => !okReturn(r));
   if (bad.length) { console.log(`hp_key_mask() must return 0, 1<<key, or the key_bits mask; unexpected return: ${bad.join(', ')}`); process.exit(1); }
   // key_bits must only ever be written as 0 or single-key bit set/clear operations.
-  const writes = [...src.matchAll(/g_atomic_int_set\(\s*&key_bits\s*,\s*([^;]+?)\)\s*;/g)].map((w) => w[1].trim());
-  const okWrite = (w) => /^0$/.test(w) || /^\(\s*1\s*<<\s*\w+\s*\)$/.test(w) || /^m\s*\|\s*\(\s*1\s*<<\s*\w+\s*\)$/.test(w) || /^m\s*&\s*~\(\s*1\s*<<\s*\w+\s*\)$/.test(w);
+  const writes = [...src.matchAll(/(?:g_atomic_int_set|__atomic_store_n)\(\s*&key_bits\s*,\s*([^;]+?)(?:,\s*__ATOMIC_RELAXED\s*)?\)\s*;/g)].map((w) => w[1].trim());
+  const okWrite = (w) => /^0$/.test(w) || /^\(\s*1\s*<<\s*\w+\s*\)$/.test(w) || /^m\s*\|\s*\(?\s*\(gint64\)1\s*<<\s*\w+\s*\)?$/.test(w) || /^m\s*&\s*~\s*\(?\s*\(gint64\)1\s*<<\s*\w+\s*\)?$/.test(w);
   const badWrites = writes.filter((w) => !okWrite(w));
   if (!writes.length) { console.log('no writes to key_bits found; cannot verify single-key mask contract'); process.exit(1); }
   if (badWrites.length) { console.log(`key_bits written with non-single-bit value: ${badWrites.join(' | ')}`); process.exit(1); }
@@ -91,7 +91,7 @@ function windowHidden() {
   if (!/Desktop\.pose\s*\(\s*\)/.test(renderBody)) problems.push('render() does not call Desktop.pose() unconditionally');
   if (/Desktop\.show|w\[10\]|controls.*visible/i.test(renderBody)) problems.push('render() gates pose on controls-window visibility');
   const poseBody = (bridge.match(/int\s+hp_pose\s*\(\s*void\s*\)\s*\{([\s\S]*?)\n\}/) || ['', ''])[1];
-  if (!/last_input|last_ev_time/.test(poseBody)) problems.push('hp_pose() does not derive the reaction from last_input/last_ev_time');
+  if (!/last_input|last_ev_time|last_key_time/.test(poseBody)) problems.push('hp_pose() does not derive the reaction from last_input/last_ev_time/last_key_time');
   if (/pet_hidden|w\[10\]|gtk_widget_get_visible/i.test(poseBody)) problems.push('hp_pose() depends on window visibility; reaction would stop when controls are hidden');
   const showBody = (bridge.match(/void\s+hp_show\s*\([^)]*\)\s*\{([\s\S]*?)\n\}/) || ['', ''])[1];
   if (/last_input|last_ev_time/.test(showBody)) problems.push('hp_show() modifies the input timestamp');

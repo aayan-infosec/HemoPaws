@@ -13,6 +13,7 @@
 #include <X11/Xlib.h>
 #include <X11/extensions/scrnsaver.h>
 #include <linux/input.h>
+#include <sys/ioctl.h>
 #include <sys/eventfd.h>
 #include <poll.h>
 #include <errno.h>
@@ -43,7 +44,7 @@ static void start_evdev(void);
 static void start_gaze(void);
 static GdkMonitor *last_monitor;
 static double drag_shift_x,drag_shift_y,drag_acc_x,drag_acc_y;
-static volatile gint mouse_bits,ev_active;
+static volatile gint mouse_bits,ev_active,kbd_active;
 static volatile gint64 key_bits;
 static volatile gint64 last_ev_time,last_key_time=-1000000;
 static guint hold_source;
@@ -404,13 +405,10 @@ int hp_now(void){return (g_get_monotonic_time()-epoch)/1000;}
 int hp_pose(void){
  if(xinfo&&XScreenSaverQueryInfo(xdisplay,DefaultRootWindow(xdisplay),xinfo)&&xinfo->idle<80)last_input=g_get_monotonic_time();
  if(held)return 2;
- if(g_atomic_int_get(&ev_active)){
-  // Typing pose comes only from real key events; mouse motion/clicks must not force it.
-  if(__atomic_load_n(&key_bits,__ATOMIC_RELAXED))return 1;
-  if(g_get_monotonic_time()-last_key_time<140000)return 1;
-  return 0;
- }
- return g_get_monotonic_time()-last_input<220000?1:0;
+ // Typing pose comes only from real key events; cursor motion/clicks never force it.
+ if(__atomic_load_n(&key_bits,__ATOMIC_RELAXED))return 1;
+ if(g_get_monotonic_time()-last_key_time<140000)return 1;
+ return 0;
 }
 static cairo_surface_t *surface;
 cairo_t *hp_canvas(int width,int height){
@@ -560,7 +558,11 @@ static void start_evdev(void){
  for(int i=0;i<32;i++){
   char path[40];g_snprintf(path,sizeof path,"/dev/input/event%d",i);
   int fd=open(path,O_RDONLY|O_NONBLOCK|O_CLOEXEC);
-  if(fd>=0)ev_fds[ev_n++]=fd;
+  if(fd>=0){
+   unsigned char bits[(KEY_MAX+7)/8]={0};
+   if(ioctl(fd,EVIOCGBIT(EV_KEY,sizeof(bits)),bits)>=0 && (bits[KEY_Q/8]&(1<<(KEY_Q%8))))g_atomic_int_set(&kbd_active,1);
+   ev_fds[ev_n++]=fd;
+  }
  }
  if(ev_n==0)return; // unreadable (/dev/input is root:input 660): fall back silently
  g_atomic_int_set(&ev_active,1);
@@ -577,6 +579,7 @@ static int react_enabled(void){
  return on;
 }
 int hp_evdev(void){return g_atomic_int_get(&ev_active);}
+int hp_keyboard(void){return g_atomic_int_get(&kbd_active);}
 int64_t hp_key_mask(void){
  if(!g_atomic_int_get(&ev_active))return 0;
  if(!react_enabled())return 0;
