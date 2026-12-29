@@ -1,0 +1,70 @@
+Third-Party Neural Model Weights & Licenses
+===========================================
+
+These quantized model binaries are served same-origin by Bleed and executed
+100% locally in the user's browser via WebGPU. No image data leaves the device.
+
+
+1. /data/u2netp-q8.bin — U^2-Net (U2-Netp, "Fast" 320x320)
+----------------------------------------------------------
+Upstream: https://github.com/xuebinqin/U-2-Net
+Citation: Xuebin Qin, Zichen Zhang, Chenyang Huang, Masood Dehghan,
+          Osmar R. Zaiane, and Martin Jagersand, "U^2-Net: Going Deeper with
+          Nested U-Structure for Salient Object Detection," Pattern Recognition,
+          vol. 106, 107404, 2020.
+License:  Apache License, Version 2.0
+
+Licensed under the Apache License, Version 2.0 (the "License"); you may not use
+this file except in compliance with the License. You may obtain a copy of the
+License at:
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software distributed
+under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR
+CONDITIONS OF ANY KIND, either express or implied. See the License for the
+specific language governing permissions and limitations under the License.
+
+Modifications: Converted via scripts/export_u2netp.py from the upstream
+float32 U2-Netp ONNX checkpoint (d0 fused output branch, folded BatchNorm2d)
+into BDU2 v1 format with per-output-channel symmetric int8/int16 weights.
+
+
+2. /data/models/birefnet-lite-q8.bin — BiRefNet_lite ("HD" 512 / "Ultra" 1024)
+------------------------------------------------------------------------------
+Upstream: https://huggingface.co/ZhengPeng7/BiRefNet_lite
+          https://github.com/ZhengPeng7/BiRefNet
+Revision: 2ae66b9b0d60c56f52edeb37328a1fa5e425bfcc
+Source SHA-256 (model.safetensors):
+          4417d89795250e698c3cb0ae8df15743810065f646f48a694fdfa7ca052d0815
+Citation: Peng Zheng, Dehong Gao, Deng-Ping Fan, Li Liu, Jorma Laaksonen,
+          Wanli Ouyang, and Nicu Sebe, "Bilateral Reference for High-Resolution
+          Dichotomous Image Segmentation," CAAI Artificial Intelligence
+          Research, 2024.
+License:  MIT License
+
+MIT License
+
+Copyright (c) 2024 ZhengPeng
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Modifications: Converted via scripts/pack_bg_models.py (BatchNorm2d folded,
+training-only supervision heads removed, per-output-channel symmetric int8
+quantization with small/sensitive tensors retained in float32, BDML v1 format).

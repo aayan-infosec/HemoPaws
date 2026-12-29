@@ -219,6 +219,22 @@ else
   pass LNX-DSP-02 "Wayland session present, hp-idle built, wayland-client + gtk-layer-shell available (live overlay = manual LNX-MAN-01)"
 fi
 
+section "HemoPaws Studio (bundled Bleed, local loopback)"
+if [ ! -f studio/bleed/app.html ] || [ ! -f studio/bleed/editor.wasm ] || [ ! -f studio/serve.py ]; then
+  fail LNX-STD-01 "Studio bundle is missing (studio/bleed/app.html, editor.wasm, or studio/serve.py)"
+else
+  pass LNX-STD-01 "Studio bundle present: studio/bleed/app.html + editor.wasm ($(wc -c < studio/bleed/editor.wasm | tr -d ' ') bytes) + studio/serve.py"
+fi
+if ! command -v python3 >/dev/null 2>&1; then
+  skip LNX-STD-02 "python3 unavailable for Studio local server checks"
+elif [ ! -f tools/test/run-studio-checks.sh ]; then
+  fail LNX-STD-02 "tools/test/run-studio-checks.sh missing"
+elif out=$(sh tools/test/run-studio-checks.sh 2>&1); then
+  pass LNX-STD-02 "$(printf '%s\n' "$out" | tail -n 1)"
+else
+  fail LNX-STD-02 "$(printf '%s\n' "$out" | tail -n 3 | tr '\n' ' ')"
+fi
+
 echo
 echo "Manual/visual checks are listed in docs/TESTING.md (LNX-MAN-01..05)."
 summary

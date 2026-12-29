@@ -33,6 +33,7 @@ extern service Desktop {
     fn disconnect() = "hp_web_stop"
     fn notice(message: std.ffi.CStr) = "hp_notice"
     fn focus_task() = "hp_focus_task"
+    fn studio(mode: i32) -> i32 = "hp_studio"
     fn key_mask() -> i64 = "hp_key_mask"
     fn evdev() -> i32 = "hp_evdev"
     fn keyboard() -> i32 = "hp_keyboard"
@@ -143,6 +144,15 @@ fn setup_ui() needs { Desktop } {
     Desktop.widget(87,62,4,c"")
     Desktop.widget(66,62,4,c"In Brave, open brave://extensions and turn on Developer mode. Choose Load unpacked, select the copied folder, then reload the site. For private windows, enable Allow in Private under Details.")
     Desktop.widget(88,62,3,c"Copy extension folder path")
+    Desktop.widget(160,12,7,c"Studio")
+    Desktop.widget(161,160,4,c"Photo editing and live GPU shaders, powered by Bleed. Runs locally in your browser on 127.0.0.1. Photos, documents, and shader code stay on this machine.")
+    Desktop.widget(162,160,2,c"")
+    Desktop.widget(163,162,3,c"Photo Studio")
+    Desktop.widget(164,162,3,c"Live Shaders")
+    Desktop.widget(169,162,3,c"Moonlit Sample")
+    Desktop.widget(165,162,3,c"Blank Canvas")
+    Desktop.widget(166,160,4,c"Photo Studio opens adjustments, filters, masks, curves, LUTs, and background removal. Live Shaders opens the GPU shader gallery. Moonlit Sample opens a HemoPaws shader board made in Bleed. Use Bleed's file controls to import, save, and export.")
+    Desktop.widget(167,160,4,c"Studio starts automatically when you press a button.")
     Desktop.widget(89,35,4,c"Click the cat for controls. Hold to pet. Drag to move. Use the tray to hide or show it.")
     Desktop.widget(90,35,3,c"Move cat to bottom left")
     Desktop.widget(91,35,3,c"Move cat to bottom right")

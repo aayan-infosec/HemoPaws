@@ -1,6 +1,6 @@
 Package {
     name: "planner"
-    version: "0.2.0"
+    version: "0.3.0"
     entry: "planner.main"
     ffi: Ffi {
         symbols: ["hp_*", "cairo_*", "gtk_*", "g_*", "sqlite3_*", "time", "getenv", "sin", "cos", "pow", "exp"]

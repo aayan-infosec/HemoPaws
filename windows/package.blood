@@ -1,6 +1,6 @@
 Package {
     name: "windows"
-    version: "0.2.0"
+    version: "0.3.0"
     entry: "windows.main"
     windows: Windows {
         icon: "assets/hemopaws.ico"

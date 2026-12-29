@@ -1,0 +1,12 @@
+User-agent: *
+Allow: /
+Disallow: /agent/
+Disallow: /room/
+Disallow: /ws/
+Disallow: /drop/
+Disallow: /pair/
+Disallow: /browser/
+Disallow: /feedback
+Disallow: /mcp
+
+Sitemap: https://bleed.build/sitemap.xml
