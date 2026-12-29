@@ -176,16 +176,6 @@ void hp_copy_folder(void){
  GtkClipboard *clip=gtk_clipboard_get(GDK_SELECTION_CLIPBOARD);
  gtk_clipboard_set_text(clip,path,-1);g_free(path);
 }
-int hp_studio(int mode){
- const char *view=mode==1?"photo":(mode==2?"shaders":(mode==3?"sample":"blank"));
- char *script=g_canonicalize_filename("studio/serve.py",NULL);
- gboolean ready=access(script,R_OK)==0&&access("studio/bleed/app.html",R_OK)==0&&access("studio/bleed/editor.wasm",R_OK)==0;
- if(!ready){g_free(script);return -1;}
- gchar *argv[]={"python3",script,"--open",(gchar*)view,NULL};
- gboolean ok=g_spawn_async(NULL,argv,NULL,G_SPAWN_SEARCH_PATH,NULL,NULL,NULL,NULL);
- g_free(script);
- return ok?0:-1;
-}
 static double drag_y;
 
 static gboolean drag_start(GtkWidget *widget,GdkEventButton *e,gpointer data){

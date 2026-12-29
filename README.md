@@ -1,6 +1,6 @@
 # HemoPaws
 
-**Version 0.4.** A local focus timer with an animated desk cat for Linux and Windows, plus a compact Android companion. Tasks, sessions, sounds, Guard rules, Studio workspaces and the audit log stay on your machine. No account or network service is needed.
+**Version 0.4.** A local focus timer with an animated desk cat for Linux and Windows, plus a compact Android companion. Tasks, sessions, sounds, Guard rules and the audit log stay on your machine. No account or network service is needed.
 
 ![HemoPaws classic tuxedo cat artwork](shared/generated/hero.png)
 
@@ -25,7 +25,6 @@
 - **Blood Mode** turns the cat crimson with bone markings and blood-drop doodles.
 - **Focus sounds** with eleven locally synthesized channels and two mixes.
 - **Guard** with an optional browser extension that covers distracting sites during focus.
-- **Studio (Linux preview):** local photo editing and live GPU shaders, powered by Bleed. Open the Studio tab to launch Photo Studio, Live Shaders, a Moonlit shader sample, or a blank canvas in your browser. Needs Python 3 and a modern browser. See [docs/STUDIO.md](docs/STUDIO.md).
 
 ## Run on Linux
 
@@ -59,4 +58,4 @@ Blood owns the entry point, UI composition, timer, animation, audio synthesis, p
 
 ## License
 
-MIT. See [LICENSE](LICENSE). Bundled Bleed components keep their own licenses under `studio/bleed/`.
+MIT. See [LICENSE](LICENSE).
