@@ -6,7 +6,7 @@ service is needed.
 
 ## Platforms
 
-- **Linux (ready, preview):** run `./hemopaws`. Moonlit Marrow skeleton cat, full labelled keyboard with paws, cursor-following eyes, cat click sound, and Hyprland gaze. Keyboard/mouse sync reads evdev key down/up events only when the devices are readable; see **Keyboard access** below.
+- **Linux (ready, preview):** run `./hemopaws`. Moonlit Marrow skeleton cat, full labelled keyboard with paws, cursor-following eyes, cat click sound, and Hyprland gaze. Keys light up only while you type inside HemoPaws; see **Keyboard privacy** below.
 - **Android 13+ (APK artifact gate passed, device test pending):** [android/README.md](android/README.md) · APK at `dist/android/HemoPaws-android-debug.apk` (debug-signed, arm64-v8a). Build with `sh android/build.sh`; install with `adb install -r dist/android/HemoPaws-android-debug.apk`. Native-only: Blood renders and runs the app; C glue is lifecycle/input/framebuffer only; no Kotlin/Java. Scope is a compact native companion (timer, three task rows, audit dots), not full Linux parity; no keyboard prop and no browser Guard.
 - **Windows (source + build scripts, unverified on Windows):** [windows/README.md](windows/README.md). `blood check`/`blood test` pass; no `.exe` was produced here because this Linux host has no Windows SDK/MSVC headers. Build on Windows with `windows\build.ps1`.
 
@@ -66,29 +66,26 @@ a desktop with an AppIndicator extension).
   Midnight Charm, Patchwork Spook, Dusk Lantern, Cloud Phantom), hats (including Ghost Hood,
   Pumpkin Cap, Moon Halo), glasses (including Monocle), collar (including Moon Charm), desk
   items (**Keyboard**, **Mouse**), size, key sounds, and whether the cat **reacts to keyboard
-  activity**. The keyboard shows numbers, QWERTY rows, a spacebar and animated paws; the
-  mouse highlights on click. The desk clock is removed by default.
+  activity** inside HemoPaws. The keyboard shows numbers, QWERTY rows, a spacebar and animated
+  paws; the mouse highlights on click. The desk clock is off by default and can be enabled with
+  **Show clock on cat** in Setup.
 - **Sounds tab:** start or stop any of eleven locally synthesized channels (rain, ocean, wind,
   thunder, stream, fire, birds, crickets, white, pink, brown), adjust per-channel and master
   volume, or use the **Rainy study** and **Campfire** mixes. **Stop all** silences everything.
 - **Setup tab:** focus, break and long-break minutes, sessions before a long break, **Quiet
-  breaks in the corner**, **Automatically resume focus**, **Purr and timer sounds**, and
-  **Show clock on cat** (off by default).
+  breaks in the corner**, **Automatically resume focus**, **Purr and timer sounds**,
+  **Show clock on cat** (off by default), and **Blood Mode (blood cat + drops)** (off by
+  default).
 - **Audit tab:** the latest 150 matching events, filterable by action or IST date (UTC+05:30).
   **Refresh log** reloads the view.
 
-### Keyboard access (Linux)
+### Keyboard privacy (Linux)
 
-HemoPaws reads only key down/up bits (never key text) from `/dev/input/event*`. On many
-systems only root or the `input` group can read those devices. If the Cat tab says the
-keyboard device is not readable, add your user to the `input` group and log out and back in:
-
-```sh
-sudo usermod -aG input "$USER"
-# log out, log back in, then restart ./hemopaws
-```
-
-Cursor movement and mouse clicks never trigger key sounds or the typing pose.
+HemoPaws never opens `/dev/input`, never needs the `input` group or any extra permission, and
+does not track keys typed in other applications. The cat's keyboard only lights up and animates
+while you are typing inside a HemoPaws text field, and key sounds play only for those in-app
+keystrokes. Cursor movement, idle/resume notifications, petting and mouse clicks never trigger
+key sounds or the typing pose.
 
 ## Guard and the browser extension
 
@@ -168,8 +165,9 @@ page contents to HemoPaws. The local service handles `GET`/`HEAD` for `/state/ex
 Other local programs can read the state, including configured site names, while HemoPaws
 runs.
 
-The cat responds to idle/resume notifications, which can include pointer movement. It never
-captures global key contents.
+HemoPaws does not read `/dev/input` or any desktop-wide keyboard device, and never captures
+key contents. Key lighting and key sounds are limited to typing inside HemoPaws itself. The cat
+also responds to idle/resume notifications, which can include pointer movement.
 
 ## Build and verify
 

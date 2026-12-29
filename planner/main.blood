@@ -13,14 +13,13 @@ fn key_tone(mode: i32) -> i32 {
 fn render(s: Session, mut m: Mixer, now: i32, mut inp: InputState) needs { Desktop, Cairo, Math } {
     let raw=Desktop.pose()
     let active=Desktop.get(47)
-    let ev=Desktop.evdev()
-    let mask: i64=if active == 1 && ev == 1 { Desktop.key_mask() } else { 0 }
     let pose=raw
     if active == 0 && pose == 1 { pose=0 }
     if s.kind != 0 { pose=3 }
     let sound=Desktop.get(49)
-    if sound > 0 && m.decay == 0 && active == 1 && ev == 1 {
-        // Only a fresh real key-down produces a key sound. Cursor movement and clicks never do.
+    let mask: i64=if active == 1 { Desktop.key_mask() } else { 0 }
+    if sound > 0 && m.decay == 0 && active == 1 {
+        // Only a fresh in-app key-down produces a key sound. Pose, idle, mouse and clicks never do.
         let fresh=mask & ~inp.prev_mask
         if fresh != 0 && now-inp.last_key_sound >= 90 {
             play_effect(mut m,key_tone(sound),3)
@@ -29,10 +28,10 @@ fn render(s: Session, mut m: Mixer, now: i32, mut inp: InputState) needs { Deskt
     }
     inp.prev_mask=mask
     inp.prev_pose=pose
-    let width=195+Desktop.get(48)*55
+    let width=165+Desktop.get(48)*70
     let height=width*3/4
     let cr=Desktop.canvas(width,height)
-    let props=Desktop.get(44)+2*Desktop.get(45)+4*Desktop.get(76)
+    let props=Desktop.get(44)+2*Desktop.get(45)+4*Desktop.get(76)+8*Desktop.get(77)
     hp_draw(cr,width,height,Desktop.get(40),Desktop.get(41),Desktop.get(42),Desktop.get(43),props,pose,now)
     Desktop.present(cr)
 }
@@ -87,11 +86,7 @@ fn run() -> u8 needs { Desktop, Cairo, Math } {
         if id != 0 { respond(id,mut s,mut m,now) }
         if now-last_status >= 800 || id != 0 {
             guard_status(s)
-            if Desktop.keyboard() == 1 {
-                Desktop.text(89,c"Click the cat for controls. Hold to pet. Drag to move. Keyboard input is active.")
-            } else {
-                Desktop.text(89,c"Keyboard device is not readable. Add your user to the input group (sudo usermod -aG input YOURNAME), log out and back in, and restart HemoPaws.")
-            }
+            Desktop.text(89,c"Keyboard lights while typing inside HemoPaws. Desktop-wide key tracking is disabled for privacy.")
             last_status=now
         }
         if now-frame >= 66 {

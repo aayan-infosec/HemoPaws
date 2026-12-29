@@ -44,7 +44,7 @@ Tool discovery for Android: the script checks `PATH`, `ANDROID_HOME`, `ANDROID_S
 | Shared assets | `run-all.sh` (LNX-AST-01/02) | Yes | `shared/generated/` is populated and every consumer copy (`icon.png`, `browser-extension/cat.png`, Android assets, loose Windows assets found) is byte-identical. |
 | App smoke | `run-all.sh` (LNX-SMK-01/02) | Yes | Timer, task add/complete, restart persistence, DB integrity, audit rows and audit privacy (no task/site/`private` text). |
 | Guard extension | `run-all.sh` (LNX-GRD-01/02) | Yes when Playwright present; SKIP otherwise | Real extension in disposable Chromium profile with fixture pages: host matching incl. look-alike rejection, cat click goes back, pause uncovers. Static manifest contract always runs. |
-| Input contract | `run-all.sh` (LNX-INP-01) | Yes | `hp_key_mask()` returns `0` or a single-bit mask; no key content capture APIs; GTK key handler only records a timestamp. |
+| Input contract (in-app only) | `run-all.sh` (LNX-INP-01) | Yes | No `/dev/input`/evdev code in `bridge.c`; main window `w[10]` handles GTK key-press/key-release; `hp_key_mask()` returns `0` or transient single-bit in-app mask; no key content captured/logged; key sounds use fresh in-app key bits, never pose/cursor fallback. See [INPUT_SECURITY.md](INPUT_SECURITY.md). |
 | Cat click / reaction | `run-all.sh` (LNX-CAT-01, LNX-WIN-01) | Yes (static) | Event 8 opens controls and sound path is gated by key-sound setting; pose/reaction comes from `last_input` independent of controls-window visibility. Audible/visual proof is manual. |
 | Display backends | `run-all.sh` (LNX-DSP-01/02) | FAIL where testable; SKIP if environment lacks backend | X11 smoke under real DISPLAY or `xvfb-run`; Wayland session presence + `hp-idle` + layer-shell libs. |
 | Android artifact | `run-android-release.sh` (AND-APK-01..05) | Yes (refuses if APK missing) | APK exists, minSdk >= 33, shared assets byte-match inside APK, no IME/keyboard component, signature verifies if `apksigner` available. |
@@ -65,7 +65,7 @@ ID ranges:
 - **LNX-AST-01..02** — shared generated asset presence and consistency.
 - **LNX-SMK-01..02** — timer/task/persistence/audit smoke and audit privacy.
 - **LNX-GRD-01..02** — extension isolated browser test and manifest contract.
-- **LNX-INP-01** — single-key mask input contract (no keyboard content capture).
+- **LNX-INP-01** — in-app-only keyboard contract: no `/dev/input`/evdev, single-key in-app mask, no keyboard content capture or logging, no pose/cursor key-sound fallback ([INPUT_SECURITY.md](INPUT_SECURITY.md)).
 - **LNX-CAT-01** — cat click opens controls and triggers gated sound path.
 - **LNX-WIN-01** — input reaction works when controls window is hidden.
 - **LNX-DSP-01..02** — X11 smoke and Wayland availability.

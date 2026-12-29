@@ -59,7 +59,7 @@ priv struct CatCtx {
     cr: u64, t: f64, pal: CatPal, pattern: i32,
     typing: bool, sleep: bool, pat: bool, mode: i32,
     look_x: f64, look_y: f64, hat: i32, glasses: i32, neck: i32,
-    keys: i64, mouse_down: bool, clock_s: f64,
+    keys: i64, mouse_down: bool, clock_s: f64, blood: bool,
 }
 
 // ---------------------------------------------------------------------------
@@ -184,6 +184,17 @@ priv fn cat_pal_of(i: i32) -> CatPal {
         outline: cat_hx("#0d0c12"), pattern: 0 }
 }
 
+// Blood Mode recolour: crimson coat with pale bone/ivory markings.
+priv fn cat_blood_pal(p0: CatPal) -> CatPal {
+    let p = p0
+    CatPal {
+        base: cat_hx("#8f1626"), light: cat_hx("#b32436"), dark: cat_hx("#4a0c17"),
+        belly: cat_hx("#f3e6cf"), stripe: cat_hx("#5a0e1b"), eye: cat_hx("#ffe4b8"),
+        inner: cat_hx("#d98a94"), nose: cat_hx("#f3d9c8"), outline: cat_hx("#2a060d"),
+        pattern: p.pattern,
+    }
+}
+
 // ---------------------------------------------------------------------------
 // Cairo helpers
 // ---------------------------------------------------------------------------
@@ -272,6 +283,15 @@ priv fn cat_heart_path(cr: u64, x: f64, y: f64, s: f64) needs { Cairo } {
     Cairo.move_to(cr, x, y + s * 0.82)
     Cairo.curve_to(cr, x - s * 1.35, y + s * 0.05, x - s * 0.92, y - s * 0.86, x, y - s * 0.28)
     Cairo.curve_to(cr, x + s * 0.92, y - s * 0.86, x + s * 1.35, y + s * 0.05, x, y + s * 0.82)
+    Cairo.close_path(cr)
+}
+
+priv fn cat_drop_path(cr: u64, x: f64, y: f64, s: f64) needs { Cairo } {
+    Cairo.move_to(cr, x, y - s * 1.05)
+    Cairo.curve_to(cr, x + s * 0.28, y - s * 0.45, x + s * 0.86, y - s * 0.05, x + s * 0.86, y + s * 0.38)
+    Cairo.curve_to(cr, x + s * 0.86, y + s * 0.78, x + s * 0.46, y + s * 0.98, x, y + s * 0.98)
+    Cairo.curve_to(cr, x - s * 0.46, y + s * 0.98, x - s * 0.86, y + s * 0.78, x - s * 0.86, y + s * 0.38)
+    Cairo.curve_to(cr, x - s * 0.86, y - s * 0.05, x - s * 0.28, y - s * 0.45, x, y - s * 1.05)
     Cairo.close_path(cr)
 }
 
@@ -864,134 +884,167 @@ priv fn cat_draw_glasses(ctx: CatCtx) needs { Cairo, Math } {
     if kind == 0 { return }
     Cairo.save(cr)
     Cairo.set_line_join(cr, CAT_JOIN_ROUND)
+    Cairo.set_line_cap(cr, CAT_CAP_ROUND)
     if kind == 1 {
-        // Round gold spectacles
+        // Round gold spectacles: thin rings centred on the eyes.
         let gold = cat_hx("#d9a441")
-        cat_setc(cr, gold, 1.0)
-        Cairo.set_line_width(cr, 7.0)
+        let glint = cat_hx("#ffe6a3")
         for si in 0..2 {
             let side = if si == 0 { -1.0 } else { 1.0 }
-            cat_circle(cr, side * 56.0, -5.0, 38.0)
+            let cx = side * 56.0
+            cat_setc(cr, gold, 0.16)
+            cat_circle(cr, cx, -8.0, 29.0)
+            Cairo.fill(cr)
+            cat_setc(cr, gold, 1.0)
+            Cairo.set_line_width(cr, 3.6)
+            cat_circle(cr, cx, -8.0, 29.0)
             Cairo.stroke(cr)
-        }
-        Cairo.set_line_width(cr, 6.0)
-        Cairo.move_to(cr, -18.0, -8.0)
-        Cairo.curve_to(cr, -8.0, -17.0, 8.0, -17.0, 18.0, -8.0)
-        Cairo.stroke(cr)
-        Cairo.move_to(cr, -94.0, -8.0)
-        Cairo.line_to(cr, -132.0, -24.0)
-        Cairo.move_to(cr, 94.0, -8.0)
-        Cairo.line_to(cr, 132.0, -24.0)
-        Cairo.stroke(cr)
-        Cairo.set_line_width(cr, 4.0)
-        cat_setc(cr, cat_white(), 0.38)
-        for si in 0..2 {
-            let side = if si == 0 { -1.0 } else { 1.0 }
+            cat_setc(cr, glint, 0.8)
+            Cairo.set_line_width(cr, 1.8)
             Cairo.new_sub_path(cr)
-            Cairo.arc(cr, side * 56.0, -5.0, 30.0, -2.5, -1.9)
+            Cairo.arc(cr, cx, -8.0, 24.5, -2.55, -1.95)
             Cairo.stroke(cr)
         }
-    } else if kind == 2 {
-        // Heart frames
-        let pink = cat_hx("#e85d8a")
-        cat_setc(cr, pink, 1.0)
-        Cairo.set_line_width(cr, 6.5)
-        for si in 0..2 {
-            let side = if si == 0 { -1.0 } else { 1.0 }
-            cat_heart_path(cr, side * 56.0, -4.0, 40.0)
-            Cairo.stroke(cr)
-            Cairo.set_line_width(cr, 3.5)
-            cat_setc(cr, cat_white(), 0.42)
-            Cairo.move_to(cr, side * 56.0 - 23.0, -12.0)
-            Cairo.curve_to(cr, side * 56.0 - 15.0, -28.0, side * 56.0 - 3.0, -27.0, side * 56.0 + 3.0, -18.0)
-            Cairo.stroke(cr)
-            cat_setc(cr, pink, 1.0)
-            Cairo.set_line_width(cr, 6.5)
-        }
-        Cairo.move_to(cr, -22.0, -15.0)
-        Cairo.curve_to(cr, -10.0, -25.0, 10.0, -25.0, 22.0, -15.0)
-        Cairo.stroke(cr)
-        Cairo.move_to(cr, -93.0, -10.0)
-        Cairo.line_to(cr, -130.0, -24.0)
-        Cairo.move_to(cr, 93.0, -10.0)
-        Cairo.line_to(cr, 130.0, -24.0)
-        Cairo.stroke(cr)
-    } else if kind == 3 {
-        // Sunglasses
-        let ink = cat_hx("#22212b")
-        cat_setc(cr, ink, 1.0)
-        for si in 0..2 {
-            let side = if si == 0 { -1.0 } else { 1.0 }
-            cat_rr(cr, side * 56.0 - 37.0, -34.0, 74.0, 54.0, 19.0)
-            Cairo.fill(cr)
-        }
-        cat_rr(cr, -15.0, -24.0, 30.0, 11.0, 5.0)
-        Cairo.fill(cr)
-        Cairo.set_line_width(cr, 7.0)
-        Cairo.set_line_cap(cr, CAT_CAP_ROUND)
-        Cairo.move_to(cr, -93.0, -17.0)
-        Cairo.line_to(cr, -132.0, -25.0)
-        Cairo.move_to(cr, 93.0, -17.0)
-        Cairo.line_to(cr, 132.0, -25.0)
-        Cairo.stroke(cr)
-        cat_setc(cr, cat_white(), 0.24)
-        for si in 0..2 {
-            let side = if si == 0 { -1.0 } else { 1.0 }
-            Cairo.move_to(cr, side * 56.0 - 22.0, -22.0)
-            Cairo.line_to(cr, side * 56.0 - 8.0, -22.0)
-            Cairo.move_to(cr, side * 56.0 - 4.0, -22.0)
-            Cairo.line_to(cr, side * 56.0 + 12.0, -22.0)
-            Cairo.stroke(cr)
-        }
-        cat_setc(cr, cat_white(), 0.12)
-        for si in 0..2 {
-            let side = if si == 0 { -1.0 } else { 1.0 }
-            Cairo.move_to(cr, side * 56.0 - 25.0, 4.0)
-            Cairo.line_to(cr, side * 56.0 + 5.0, -22.0)
-            Cairo.line_to(cr, side * 56.0 + 14.0, -12.0)
-            Cairo.line_to(cr, side * 56.0 - 14.0, 11.0)
-            Cairo.close_path(cr)
-            Cairo.fill(cr)
-        }
-    } else if kind == 4 {
-        // Star-shaped glasses
-        let violet = cat_hx("#8e6bd8")
-        let lilac = cat_hx("#c7b3f4")
-        cat_setc(cr, violet, 1.0)
-        for si in 0..2 {
-            let side = if si == 0 { -1.0 } else { 1.0 }
-            cat_star_path(cr, side * 56.0, -5.0, 44.0, 22.0, 5, -CAT_PI / 2.0)
-            Cairo.set_line_width(cr, 5.5)
-            Cairo.stroke_preserve(cr)
-            cat_setc(cr, lilac, 0.20)
-            Cairo.fill(cr)
-            cat_setc(cr, violet, 1.0)
-            Cairo.set_line_width(cr, 5.5)
-        }
-        Cairo.move_to(cr, -18.0, -12.0)
-        Cairo.curve_to(cr, -8.0, -22.0, 8.0, -22.0, 18.0, -12.0)
-        Cairo.stroke(cr)
-        Cairo.move_to(cr, -93.0, -13.0)
-        Cairo.line_to(cr, -130.0, -25.0)
-        Cairo.move_to(cr, 93.0, -13.0)
-        Cairo.line_to(cr, 130.0, -25.0)
-        Cairo.stroke(cr)
-    } else {
-        // Custom HemoPaws item: gold Monocle with a fine chain.
-        let gold = cat_hx("#e0b24d")
         cat_setc(cr, gold, 1.0)
-        Cairo.set_line_width(cr, 6.5)
-        cat_circle(cr, 56.0, -5.0, 36.0)
+        Cairo.set_line_width(cr, 3.2)
+        Cairo.move_to(cr, -27.0, -11.0)
+        Cairo.curve_to(cr, -12.0, -19.0, 12.0, -19.0, 27.0, -11.0)
         Cairo.stroke(cr)
         Cairo.set_line_width(cr, 2.8)
-        Cairo.move_to(cr, 90.0, 12.0)
-        Cairo.curve_to(cr, 122.0, 44.0, 104.0, 96.0, 70.0, 122.0)
+        Cairo.move_to(cr, -85.0, -12.0)
+        Cairo.line_to(cr, -132.0, -28.0)
+        Cairo.move_to(cr, 85.0, -12.0)
+        Cairo.line_to(cr, 132.0, -28.0)
         Cairo.stroke(cr)
+    } else if kind == 2 {
+        // Small pink heart frames.
+        let pink = cat_hx("#ee6f9c")
+        let blush = cat_hx("#ffd3e1")
+        cat_setc(cr, pink, 0.14)
+        for si in 0..2 {
+            let side = if si == 0 { -1.0 } else { 1.0 }
+            cat_heart_path(cr, side * 56.0, -8.0, 17.0)
+            Cairo.fill(cr)
+        }
+        cat_setc(cr, pink, 1.0)
+        Cairo.set_line_width(cr, 3.4)
+        for si in 0..2 {
+            let side = if si == 0 { -1.0 } else { 1.0 }
+            cat_heart_path(cr, side * 56.0, -8.0, 17.0)
+            Cairo.stroke(cr)
+            cat_setc(cr, blush, 0.85)
+            Cairo.set_line_width(cr, 1.6)
+            Cairo.move_to(cr, side * 56.0 - 11.0, -15.0)
+            Cairo.curve_to(cr, side * 56.0 - 8.0, -19.0, side * 56.0 - 4.0, -19.5, side * 56.0 - 2.0, -17.0)
+            Cairo.stroke(cr)
+            cat_setc(cr, pink, 1.0)
+            Cairo.set_line_width(cr, 3.4)
+        }
+        Cairo.move_to(cr, -32.0, -13.0)
+        Cairo.curve_to(cr, -16.0, -19.0, 16.0, -19.0, 32.0, -13.0)
+        Cairo.stroke(cr)
+        Cairo.set_line_width(cr, 2.8)
+        Cairo.move_to(cr, -88.0, -13.0)
+        Cairo.line_to(cr, -132.0, -27.0)
+        Cairo.move_to(cr, 88.0, -13.0)
+        Cairo.line_to(cr, 132.0, -27.0)
+        Cairo.stroke(cr)
+    } else if kind == 3 {
+        // Sleek dark sunglasses with soft highlights.
+        let ink = cat_hx("#1d1b26")
+        let shine = cat_hx("#6f6a8f")
+        for si in 0..2 {
+            let side = if si == 0 { -1.0 } else { 1.0 }
+            let cx = side * 56.0
+            cat_rr(cr, cx - 30.0, -26.0, 60.0, 36.0, 14.0)
+            cat_lin2(cr, cx, -26.0, cx, 10.0, cat_hx("#34304a"), ink)
+            Cairo.fill_preserve(cr)
+            cat_setc(cr, cat_hx("#0c0b12"), 0.95)
+            Cairo.set_line_width(cr, 2.6)
+            Cairo.stroke(cr)
+            Cairo.save(cr)
+            cat_rr(cr, cx - 30.0, -26.0, 60.0, 36.0, 14.0)
+            Cairo.clip(cr)
+            cat_setc(cr, shine, 0.35)
+            Cairo.move_to(cr, cx - 26.0, 6.0)
+            Cairo.line_to(cr, cx - 6.0, -26.0)
+            Cairo.line_to(cr, cx + 6.0, -26.0)
+            Cairo.line_to(cr, cx - 12.0, 6.0)
+            Cairo.close_path(cr)
+            Cairo.fill(cr)
+            cat_setc(cr, cat_white(), 0.28)
+            Cairo.set_line_width(cr, 2.4)
+            Cairo.move_to(cr, cx - 20.0, -17.0)
+            Cairo.curve_to(cr, cx - 11.0, -21.0, cx - 2.0, -21.0, cx + 6.0, -19.0)
+            Cairo.stroke(cr)
+            Cairo.restore(cr)
+        }
+        cat_setc(cr, ink, 1.0)
         Cairo.set_line_width(cr, 4.0)
-        cat_setc(cr, cat_white(), 0.42)
-        Cairo.new_sub_path(cr)
-        Cairo.arc(cr, 56.0, -5.0, 28.0, -2.4, -1.8)
+        Cairo.move_to(cr, -27.0, -10.0)
+        Cairo.curve_to(cr, -15.0, -16.0, 15.0, -16.0, 27.0, -10.0)
         Cairo.stroke(cr)
+        Cairo.set_line_width(cr, 3.2)
+        Cairo.move_to(cr, -86.0, -12.0)
+        Cairo.line_to(cr, -132.0, -26.0)
+        Cairo.move_to(cr, 86.0, -12.0)
+        Cairo.line_to(cr, 132.0, -26.0)
+        Cairo.stroke(cr)
+    } else if kind == 4 {
+        // Tasteful thin lilac star frames.
+        let lilac = cat_hx("#b794f6")
+        let pale = cat_hx("#e4d6ff")
+        for si in 0..2 {
+            let side = if si == 0 { -1.0 } else { 1.0 }
+            let cx = side * 56.0
+            cat_setc(cr, lilac, 0.14)
+            cat_star_path(cr, cx, -8.0, 31.0, 15.0, 5, -CAT_PI / 2.0)
+            Cairo.fill(cr)
+            cat_setc(cr, cat_hx("#8e6bd8"), 0.9)
+            Cairo.set_line_width(cr, 4.6)
+            cat_star_path(cr, cx, -8.0, 31.0, 15.0, 5, -CAT_PI / 2.0)
+            Cairo.stroke(cr)
+            cat_setc(cr, pale, 1.0)
+            Cairo.set_line_width(cr, 2.2)
+            cat_star_path(cr, cx, -8.0, 31.0, 15.0, 5, -CAT_PI / 2.0)
+            Cairo.stroke(cr)
+        }
+        cat_setc(cr, lilac, 1.0)
+        Cairo.set_line_width(cr, 3.0)
+        Cairo.move_to(cr, -34.0, -11.0)
+        Cairo.curve_to(cr, -16.0, -18.0, 16.0, -18.0, 34.0, -11.0)
+        Cairo.stroke(cr)
+        Cairo.set_line_width(cr, 2.4)
+        Cairo.move_to(cr, -86.0, -12.0)
+        Cairo.line_to(cr, -132.0, -26.0)
+        Cairo.move_to(cr, 86.0, -12.0)
+        Cairo.line_to(cr, 132.0, -26.0)
+        Cairo.stroke(cr)
+    } else {
+        // Small gold monocle on the right eye with a fine chain.
+        let gold = cat_hx("#e0b24d")
+        let glint = cat_hx("#ffe9ad")
+        cat_setc(cr, gold, 0.16)
+        cat_circle(cr, 56.0, -8.0, 28.0)
+        Cairo.fill(cr)
+        cat_setc(cr, gold, 1.0)
+        Cairo.set_line_width(cr, 3.6)
+        cat_circle(cr, 56.0, -8.0, 28.0)
+        Cairo.stroke(cr)
+        cat_setc(cr, glint, 0.8)
+        Cairo.set_line_width(cr, 1.8)
+        Cairo.new_sub_path(cr)
+        Cairo.arc(cr, 56.0, -8.0, 23.5, -2.55, -1.95)
+        Cairo.stroke(cr)
+        cat_setc(cr, gold, 1.0)
+        Cairo.set_line_width(cr, 1.9)
+        Cairo.move_to(cr, 80.0, 12.0)
+        Cairo.curve_to(cr, 112.0, 34.0, 116.0, 82.0, 82.0, 114.0)
+        Cairo.stroke(cr)
+        Cairo.arc(cr, 80.0, 12.0, 3.0, 0.0, CAT_TAU)
+        Cairo.fill(cr)
+        Cairo.arc(cr, 82.0, 114.0, 2.6, 0.0, CAT_TAU)
+        Cairo.fill(cr)
     }
     Cairo.restore(cr)
 }
@@ -1885,8 +1938,12 @@ priv fn cat_draw_hands(ctx: CatCtx) needs { Cairo, Math } {
     for si in 0..2 {
         let side = if si == 0 { -1.0 } else { 1.0 }
         let bob = if any { if si == 0 { tap } else { 0.0 - tap } } else { 0.0 }
-        let hx = 340.0 + side * 122.0
-        let hy = 661.0 + bob
+        // Resting on the bottom row (spacebar / Ctrl / Alt), tapping while keys are down.
+        let hx = 340.0 + side * 116.0
+        let hy = 646.0 + bob
+        cat_ell(cr, hx, hy + 8.0, 27.0, 9.0, 0.0)
+        cat_setc(cr, cat_hx("#14111e"), 0.28)
+        Cairo.fill(cr)
         cat_ell(cr, hx, hy, 28.0, 17.0, 0.0)
         cat_lin2(cr, hx, hy - 17.0, hx, hy + 17.0, cat_hx("#f2ead8"), cat_hx("#d8ccb5"))
         Cairo.fill_preserve(cr)
@@ -1910,22 +1967,22 @@ priv fn cat_draw_keyboard(ctx: CatCtx) needs { Cairo, Math } {
     let cr = ctx.cr
     let t = ctx.t
     Cairo.save(cr)
-    Cairo.translate(cr, 340.0, 626.0)
+    Cairo.translate(cr, 340.0, 564.0)
     Cairo.translate(cr, 0.0, Math.sin(t * 2.2) * 1.0)
     // shadow
-    cat_ell(cr, 0.0, 43.0, 214.0, 14.0, 0.0)
+    cat_ell(cr, 0.0, 108.0, 232.0, 14.0, 0.0)
     cat_setc(cr, cat_hx("#1b1524"), 0.18)
     Cairo.fill(cr)
     // body
-    Cairo.move_to(cr, -207.0, -42.0)
-    Cairo.line_to(cr, 207.0, -42.0)
-    Cairo.line_to(cr, 196.0, 36.0)
-    Cairo.line_to(cr, -196.0, 36.0)
+    Cairo.move_to(cr, -224.0, -104.0)
+    Cairo.line_to(cr, 224.0, -104.0)
+    Cairo.line_to(cr, 212.0, 104.0)
+    Cairo.line_to(cr, -212.0, 104.0)
     Cairo.close_path(cr)
     let c0 = cat_hx("#575273")
     let c1 = cat_hx("#3d3856")
     let c2 = cat_hx("#252138")
-    let p = Cairo.pattern_create_linear(0.0, -42.0, 0.0, 36.0)
+    let p = Cairo.pattern_create_linear(0.0, -104.0, 0.0, 104.0)
     Cairo.pattern_add_color_stop_rgba(p, 0.0, c0.r, c0.g, c0.b, 1.0)
     Cairo.pattern_add_color_stop_rgba(p, 0.18, c1.r, c1.g, c1.b, 1.0)
     Cairo.pattern_add_color_stop_rgba(p, 1.0, c2.r, c2.g, c2.b, 1.0)
@@ -1936,49 +1993,72 @@ priv fn cat_draw_keyboard(ctx: CatCtx) needs { Cairo, Math } {
     Cairo.set_line_width(cr, 4.0)
     Cairo.set_line_join(cr, CAT_JOIN_ROUND)
     Cairo.stroke(cr)
-    Cairo.set_line_width(cr, 3.0)
+    Cairo.set_line_width(cr, 2.6)
     Cairo.set_line_cap(cr, CAT_CAP_ROUND)
     cat_setc(cr, cat_hx("#a49dcb"), 0.55)
-    Cairo.move_to(cr, -190.0, -38.0)
-    Cairo.line_to(cr, 190.0, -38.0)
+    Cairo.move_to(cr, -204.0, -98.0)
+    Cairo.line_to(cr, 204.0, -98.0)
     Cairo.stroke(cr)
 
-    // Full keyboard: number row + QWERTY + ASDF + ZXCV + wide spacebar.
+    // Full English keyboard: 5 rows, 10 column units, ~420 logical px wide.
     let cols: i32 = 10
-    let rows: i32 = 4
-    let kw = 34.0
-    let kh = 16.0
-    let gap = 4.0
+    let rows: i32 = 5
+    let kw = 37.5
+    let kh = 34.0
+    let gap = 5.0
     let start_x = -(cols.to_f64() * kw + (cols - 1).to_f64() * gap) / 2.0
     let key_cols: [CatCol; 4] = [cat_hx("#f4efe6"), cat_hx("#e9e2d5"), cat_hx("#f8f3ea"), cat_hx("#e2dacb")]
     let lit_col = cat_hx("#ffcf63")
     let nums: [std.ffi.CStr; 10] = [c"1", c"2", c"3", c"4", c"5", c"6", c"7", c"8", c"9", c"0"]
     let top: [std.ffi.CStr; 10] = [c"Q", c"W", c"E", c"R", c"T", c"Y", c"U", c"I", c"O", c"P"]
     let home: [std.ffi.CStr; 10] = [c"A", c"S", c"D", c"F", c"G", c"H", c"J", c"K", c"L", c";"]
-    let bottom: [std.ffi.CStr; 7] = [c"Z", c"X", c"C", c"V", c"B", c"N", c"M"]
+    let bottom: [std.ffi.CStr; 10] = [c"Z", c"X", c"C", c"V", c"B", c"N", c"M", c",", c".", c"/"]
+    Cairo.select_font_face(cr, c"monospace", 0, 1)
+    Cairo.set_font_size(cr, 17.0)
     for r in 0..rows {
         for c in 0..cols {
-            let is_space = r == 3 && c >= 7
-            if !(is_space && c > 7) {
-                let bit = if r == 0 { 30 + c } else if r == 1 { c } else if r == 2 { 10 + c } else if c < 7 { 20 + c } else { 29 }
-                let x = start_x + c.to_f64() * (kw + gap)
-                let w = if is_space { kw * 3.0 + gap * 2.0 } else { kw }
-                let y0 = -34.0 + r.to_f64() * (kh + gap)
-                let down = cat_bit_on(ctx.keys, bit)
+            // Bottom row occupies columns 0-1 (Ctrl), 2-7 (Space), 8-9 (Alt).
+            let draw = if r < 4 { true } else { c == 0 || c == 2 || c == 8 }
+            if draw {
+                let x = if r < 4 {
+                    start_x + c.to_f64() * (kw + gap)
+                } else if c == 0 {
+                    start_x
+                } else if c == 2 {
+                    start_x + 2.0 * (kw + gap)
+                } else {
+                    start_x + 8.0 * (kw + gap)
+                }
+                let w = if r == 4 && c == 2 { kw * 6.0 + gap * 5.0 } else if r == 4 { kw * 2.0 + gap } else { kw }
+                let bit = if r == 0 {
+                    30 + c
+                } else if r == 1 {
+                    c
+                } else if r == 2 {
+                    10 + c
+                } else if r == 3 {
+                    if c < 7 { 20 + c } else if c == 7 { 27 } else if c == 8 { 28 } else { 40 }
+                } else if c == 2 {
+                    29
+                } else {
+                    0 - 1
+                }
+                let down = bit >= 0 && cat_bit_on(ctx.keys, bit)
+                let y0 = -96.0 + r.to_f64() * (kh + gap)
                 let y = if down { y0 + 2.4 } else { y0 }
                 let col = if down { lit_col } else { key_cols[((r + c) % 4).to_u64()] }
                 if down {
                     Cairo.save(cr)
-                    cat_rr(cr, x - 4.0, y - 4.0, w + 8.0, kh + 9.0, 7.0)
+                    cat_rr(cr, x - 4.0, y - 4.0, w + 8.0, kh + 9.0, 8.0)
                     cat_setc(cr, cat_hx("#ffcf63"), 0.30)
                     Cairo.fill(cr)
                     Cairo.restore(cr)
                 } else {
-                    cat_rr(cr, x + 1.0, y + 3.0, w - 2.0, kh, 4.0)
+                    cat_rr(cr, x + 1.5, y + 3.2, w - 3.0, kh, 6.0)
                     cat_setc(cr, cat_hx("#14111e"), 0.45)
                     Cairo.fill(cr)
                 }
-                cat_rr(cr, x, y, w, kh, 4.2)
+                cat_rr(cr, x, y, w, kh, 6.0)
                 cat_lin2(cr, 0.0, y, 0.0, y + kh, cat_mixc(col, cat_white(), 0.4), col)
                 Cairo.fill_preserve(cr)
                 cat_setc(cr, cat_hx("#2a2438"), if down { 0.75 } else { 0.5 })
@@ -1989,13 +2069,26 @@ priv fn cat_draw_keyboard(ctx: CatCtx) needs { Cairo, Math } {
                     cat_setc(cr, cat_white(), 0.7)
                     Cairo.fill(cr)
                 }
-                if !is_space {
+                let label: std.ffi.CStr = if r == 0 {
+                    nums[c.to_u64()]
+                } else if r == 1 {
+                    top[c.to_u64()]
+                } else if r == 2 {
+                    home[c.to_u64()]
+                } else if r == 3 {
+                    bottom[c.to_u64()]
+                } else if c == 0 {
+                    c"Ctrl"
+                } else if c == 2 {
+                    c""
+                } else {
+                    c"Alt"
+                }
+                let label_w = if r == 4 && c != 2 { 40.8 } else { 10.2 }
+                if !(r == 4 && c == 2) {
                     Cairo.save(cr)
                     cat_setc(cr, cat_hx("#1b1824"), if down { 1.0 } else { 0.9 })
-                    Cairo.select_font_face(cr, c"monospace", 0, 1)
-                    Cairo.set_font_size(cr, 14.0)
-                    let label: std.ffi.CStr = if r == 0 { nums[c.to_u64()] } else if r == 1 { top[c.to_u64()] } else if r == 2 { home[c.to_u64()] } else { bottom[c.to_u64()] }
-                    Cairo.move_to(cr, x + kw * 0.5 - 4.4, y + 12.4)
+                    Cairo.move_to(cr, x + w * 0.5 - label_w * 0.5, y + kh * 0.5 + 6.0)
                     Cairo.show_text(cr, label)
                     Cairo.restore(cr)
                 }
@@ -2003,7 +2096,7 @@ priv fn cat_draw_keyboard(ctx: CatCtx) needs { Cairo, Math } {
         }
     }
     // status light
-    Cairo.arc(cr, 198.0, -37.0, 3.6, 0.0, CAT_TAU)
+    Cairo.arc(cr, 214.0, -98.0, 3.6, 0.0, CAT_TAU)
     cat_setc(cr, if ctx.sleep { cat_hx("#f0b15b") } else { cat_hx("#7ee0a3") }, 0.95)
     Cairo.fill(cr)
     Cairo.restore(cr)
@@ -2233,19 +2326,38 @@ priv fn cat_draw_hearts(ctx: CatCtx) needs { Cairo, Math } {
         let s = (10.0 + fi * 2.4) * (0.72 + 0.35 * Math.sin(phase * CAT_PI))
         let sp = Math.sin(phase * CAT_PI)
         let alpha = (if sp > 0.0 { sp } else { 0.0 }) * amp
-        let col = if i % 2 == 0 { cat_hx("#ff6b8b") } else { cat_hx("#ff9a76") }
+        let col = if ctx.blood {
+            if i % 2 == 0 { cat_hx("#d92b3f") } else { cat_hx("#ff5a6a") }
+        } else if i % 2 == 0 {
+            cat_hx("#9a6bff")
+        } else {
+            cat_hx("#b794ff")
+        }
         Cairo.save(cr)
         Cairo.translate(cr, x, y)
         Cairo.rotate(cr, Math.sin(phase * 5.0 + fi) * 0.3)
-        cat_heart_path(cr, 0.0, 0.0, s)
-        cat_setc(cr, col, alpha)
-        Cairo.fill_preserve(cr)
-        cat_setc(cr, cat_hx("#c9345a"), alpha * 0.55)
-        Cairo.set_line_width(cr, 2.2)
-        Cairo.stroke(cr)
-        cat_ell(cr, -s * 0.35, -s * 0.32, s * 0.2, s * 0.13, -0.6)
-        cat_setc(cr, cat_white(), alpha * 0.75)
-        Cairo.fill(cr)
+        if ctx.blood {
+            // Cute little blood-drop doodles, no gore.
+            cat_drop_path(cr, 0.0, 0.0, s * 0.95)
+            cat_setc(cr, col, alpha)
+            Cairo.fill_preserve(cr)
+            cat_setc(cr, cat_hx("#8f1626"), alpha * 0.6)
+            Cairo.set_line_width(cr, 2.2)
+            Cairo.stroke(cr)
+            cat_ell(cr, -s * 0.22, -s * 0.05, s * 0.16, s * 0.24, 0.35)
+            cat_setc(cr, cat_white(), alpha * 0.72)
+            Cairo.fill(cr)
+        } else {
+            cat_heart_path(cr, 0.0, 0.0, s)
+            cat_setc(cr, col, alpha)
+            Cairo.fill_preserve(cr)
+            cat_setc(cr, cat_hx("#5a3a9e"), alpha * 0.55)
+            Cairo.set_line_width(cr, 2.2)
+            Cairo.stroke(cr)
+            cat_ell(cr, -s * 0.35, -s * 0.32, s * 0.2, s * 0.13, -0.6)
+            cat_setc(cr, cat_white(), alpha * 0.75)
+            Cairo.fill(cr)
+        }
         Cairo.restore(cr)
     }
 }
@@ -2274,7 +2386,9 @@ pub fn hp_draw(cr: u64, w: i32, h: i32, coat: i32, hat: i32, glasses: i32, neck:
     let clock_s = if show_clock { Desktop.local_time().to_f64() } else { 0.0 }
 
     let t = ms.to_f64() / 1000.0
-    let p = cat_pal_of(coat_i)
+    let blood = (props & 8) != 0
+    let p0 = cat_pal_of(coat_i)
+    let p = if blood { cat_blood_pal(p0) } else { p0 }
 
     // Eye mode: 0 open, 1 closed/blink, 2 happy (pat), 3 sleeping
     let mut_mode: i32 = 0
@@ -2344,7 +2458,7 @@ pub fn hp_draw(cr: u64, w: i32, h: i32, coat: i32, hat: i32, glasses: i32, neck:
         cr, t, pal: p, pattern: p.pattern,
         typing, sleep, pat, mode,
         look_x, look_y, hat: hat_i, glasses: glasses_i, neck: neck_i,
-        keys: key_bits, mouse_down: mouse_down, clock_s: clock_s,
+        keys: key_bits, mouse_down: mouse_down, clock_s: clock_s, blood: blood,
     }
 
     // Fit the 680 x 680 logical stage into the canvas, centred and letterboxed.
@@ -2393,8 +2507,13 @@ pub fn hp_draw(cr: u64, w: i32, h: i32, coat: i32, hat: i32, glasses: i32, neck:
         cat_draw_hearts(ctx)
     }
 
-    // Tap motion ticks while typing, near the paws
-    if typing {
+    // Desk props
+    if show_clock { cat_draw_clock(ctx) }
+    if show_keyboard { cat_draw_keyboard(ctx) }
+    if show_keyboard { cat_draw_hands(ctx) }
+
+    // Tap motion ticks while typing, beside the paws on the bottom row
+    if typing && show_keyboard {
         let tphase = t * 9.0
         Cairo.save(cr)
         Cairo.set_line_cap(cr, CAT_CAP_ROUND)
@@ -2403,25 +2522,20 @@ pub fn hp_draw(cr: u64, w: i32, h: i32, coat: i32, hat: i32, glasses: i32, neck:
             let s = Math.sin(tphase + (if si == 0 { 0.0 } else { CAT_PI }))
             let sp = if s > 0.35 { s } else { 0.0 }
             if sp > 0.0 {
-                let x = 340.0 + side * 48.0 + side * 46.0
-                let y = 596.0 + 5.0 * sp
-                Cairo.set_line_width(cr, 3.2)
-                cat_setc(cr, cat_hx("#f0b94a"), 0.55 * sp)
+                let x = 340.0 + side * 158.0
+                let y = 640.0 + 8.0 * sp
+                Cairo.set_line_width(cr, 3.4)
+                cat_setc(cr, cat_hx("#f0b94a"), 0.75 * sp)
                 Cairo.move_to(cr, x, y)
-                Cairo.line_to(cr, x + side * 10.0, y - 7.0)
+                Cairo.line_to(cr, x + side * 12.0, y - 8.0)
                 Cairo.stroke(cr)
-                Cairo.move_to(cr, x + side * 2.0, y + 8.0)
-                Cairo.line_to(cr, x + side * 12.0, y + 5.0)
+                Cairo.move_to(cr, x + side * 2.0, y + 10.0)
+                Cairo.line_to(cr, x + side * 14.0, y + 6.0)
                 Cairo.stroke(cr)
             }
         }
         Cairo.restore(cr)
     }
-
-    // Desk props
-    if show_clock { cat_draw_clock(ctx) }
-    if show_keyboard { cat_draw_keyboard(ctx) }
-    if show_keyboard { cat_draw_hands(ctx) }
     if show_mouse { cat_draw_mouse(ctx) }
 
     Cairo.restore(cr)

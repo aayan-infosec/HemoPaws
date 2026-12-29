@@ -40,13 +40,11 @@ static volatile gint gaze_x,gaze_y;
 static volatile gint cat_cx=0,cat_cy=0,cat_hw=0,cat_hh=0;
 static volatile gint gaze_stop;
 static gboolean pet_positioned;
-static void start_evdev(void);
 static void start_gaze(void);
 static GdkMonitor *last_monitor;
 static double drag_shift_x,drag_shift_y,drag_acc_x,drag_acc_y;
-static volatile gint mouse_bits,ev_active,kbd_active;
 static volatile gint64 key_bits;
-static volatile gint64 last_ev_time,last_key_time=-1000000;
+static volatile gint64 last_key_time=-1000000;
 static guint hold_source;
 static GtkWidget *pet_toggle_item;
 static gboolean begin_pet(gpointer unused){
@@ -197,7 +195,39 @@ static gboolean scroll(GtkWidget *a,GdkEventScroll *e,gpointer data){
  if(e->direction==GDK_SCROLL_DOWN)enqueue(6);
  return TRUE;
 }
-static gboolean key(GtkWidget *a,GdkEvent *e,gpointer data){last_input=g_get_monotonic_time();return FALSE;}
+static int key_bit_of_val(guint kv){
+ switch(kv){
+  case GDK_KEY_q:return 0;case GDK_KEY_w:return 1;case GDK_KEY_e:return 2;case GDK_KEY_r:return 3;case GDK_KEY_t:return 4;
+  case GDK_KEY_y:return 5;case GDK_KEY_u:return 6;case GDK_KEY_i:return 7;case GDK_KEY_o:return 8;case GDK_KEY_p:return 9;
+  case GDK_KEY_a:return 10;case GDK_KEY_s:return 11;case GDK_KEY_d:return 12;case GDK_KEY_f:return 13;case GDK_KEY_g:return 14;
+  case GDK_KEY_h:return 15;case GDK_KEY_j:return 16;case GDK_KEY_k:return 17;case GDK_KEY_l:return 18;case GDK_KEY_semicolon:return 19;
+  case GDK_KEY_z:return 20;case GDK_KEY_x:return 21;case GDK_KEY_c:return 22;case GDK_KEY_v:return 23;case GDK_KEY_b:return 24;
+  case GDK_KEY_n:return 25;case GDK_KEY_m:return 26;case GDK_KEY_comma:return 27;case GDK_KEY_period:return 28;case GDK_KEY_space:return 29;
+  case GDK_KEY_1:return 30;case GDK_KEY_2:return 31;case GDK_KEY_3:return 32;case GDK_KEY_4:return 33;case GDK_KEY_5:return 34;
+  case GDK_KEY_6:return 35;case GDK_KEY_7:return 36;case GDK_KEY_8:return 37;case GDK_KEY_9:return 38;case GDK_KEY_0:return 39;
+  case GDK_KEY_slash:return 40;
+  default:return -1;
+ }
+}
+// In-app only: GTK key events while HemoPaws' controls window has focus. No global/raw-input access.
+static gboolean key(GtkWidget *widget,GdkEventKey *e,gpointer data){
+ if(widget!=w[10])return FALSE;
+ int bit=key_bit_of_val(gdk_keyval_to_lower(e->keyval));
+ if(bit>=0){
+  if(e->type==GDK_KEY_PRESS){
+   __atomic_fetch_or(&key_bits,((gint64)1<<bit),__ATOMIC_RELAXED);
+   last_key_time=g_get_monotonic_time();last_input=last_key_time;
+  }else if(e->type==GDK_KEY_RELEASE){
+   __atomic_fetch_and(&key_bits,~((gint64)1<<bit),__ATOMIC_RELAXED);
+  }
+ }
+ return FALSE;
+}
+static gboolean focus_out(GtkWidget *widget,GdkEventFocus *e,gpointer data){
+ if(widget==w[10])__atomic_store_n(&key_bits,0,__ATOMIC_RELAXED);
+ return FALSE;
+}
+static void clear_in_app_keys(void){__atomic_store_n(&key_bits,0,__ATOMIC_RELAXED);}
 static gboolean activity(gint fd,GIOCondition c,gpointer data){
  char buf[256];
  if(read(fd,buf,sizeof buf)>0){last_input=g_get_monotonic_time();return TRUE;}
@@ -206,11 +236,25 @@ static gboolean activity(gint fd,GIOCondition c,gpointer data){
 #include <libayatana-appindicator/app-indicator.h>
 static AppIndicator *tray;
 static GtkWidget *status_line;
+static GPid spotube_pid;
+static GtkWidget *spotube_item;
 static GtkWidget *tray_action(GtkWidget *menu,const char *name,int id){
  GtkWidget *item=gtk_menu_item_new_with_label(name);
  gtk_menu_shell_append(GTK_MENU_SHELL(menu),item);
  g_signal_connect(item,"activate",G_CALLBACK(clicked),GINT_TO_POINTER(id));
  return item;
+}
+static void spotube_exited(GPid pid,gint status,gpointer data){
+ if(pid==spotube_pid){spotube_pid=0;if(spotube_item)gtk_check_menu_item_set_active(GTK_CHECK_MENU_ITEM(spotube_item),FALSE);}
+}
+static void toggle_spotube(GtkCheckMenuItem *item,gpointer data){
+ if(gtk_check_menu_item_get_active(item)){
+  if(!spotube_pid){
+   gchar *argv[]={"spotube",NULL};
+   if(g_spawn_async(NULL,argv,NULL,G_SPAWN_SEARCH_PATH,NULL,NULL,&spotube_pid,NULL))g_child_watch_add(spotube_pid,spotube_exited,NULL);
+   else gtk_check_menu_item_set_active(item,FALSE);
+  }
+ }else if(spotube_pid){kill(spotube_pid,SIGTERM);spotube_pid=0;}
 }
 static void init_tray(void){
  if(g_getenv("HEMOPAWS_SMOKE"))return;
@@ -226,6 +270,9 @@ static void init_tray(void){
  pet_toggle_item=gtk_menu_item_new_with_label("Hide cat");
  gtk_menu_shell_append(GTK_MENU_SHELL(menu),pet_toggle_item);
  g_signal_connect(pet_toggle_item,"activate",G_CALLBACK(toggle_pet),NULL);
+ spotube_item=gtk_check_menu_item_new_with_label("Music (Spotube)");
+ gtk_menu_shell_append(GTK_MENU_SHELL(menu),spotube_item);
+ g_signal_connect(spotube_item,"toggled",G_CALLBACK(toggle_spotube),NULL);
  tray_action(menu,"Quit HemoPaws",99);
  gtk_widget_show_all(menu);
  app_indicator_set_menu(tray,GTK_MENU(menu));
@@ -247,7 +294,6 @@ int hp_open(void){
  }
  g_free(dir);g_free(path);
  epoch=g_get_monotonic_time();
- start_evdev();
  start_gaze();
  const char *idle=access("./hp-idle",X_OK)==0?"./hp-idle":(access("./bin/hp-idle",X_OK)==0?"./bin/hp-idle":NULL);
  if(gtk_layer_is_supported()&&idle){
@@ -277,7 +323,7 @@ static void text(int id,const char *s){
  else gtk_label_set_text(GTK_LABEL(w[id]),s);
 }
 void hp_list(int id,const char *sql,int value){
- sqlite3_stmt *st=query(sql,value,GTK_IS_ENTRY(w[77])?gtk_entry_get_text(GTK_ENTRY(w[77])):"");
+ sqlite3_stmt *st=query(sql,value,GTK_IS_ENTRY(w[148])?gtk_entry_get_text(GTK_ENTRY(w[148])):"");
  GString *s=g_string_new(NULL);
  while(sqlite3_step(st)==SQLITE_ROW){
    const char *line=(const char*)sqlite3_column_text(st,0);
@@ -293,7 +339,6 @@ void hp_widget(int id,int parent,int kind,const char *caption){
   a=gtk_window_new(GTK_WINDOW_TOPLEVEL);
   gtk_window_set_title(GTK_WINDOW(a),caption);
   g_signal_connect(a,"delete-event",G_CALLBACK(close_window),NULL);
-  g_signal_connect(a,"key-press-event",G_CALLBACK(key),NULL);
   break;
  case 1:case 2:a=gtk_box_new(kind==1?GTK_ORIENTATION_VERTICAL:GTK_ORIENTATION_HORIZONTAL,8);break;
  case 3:
@@ -369,10 +414,13 @@ void hp_attach(int main,int pet,int note,int clock){
  g_signal_connect(w[clock],"button-press-event",G_CALLBACK(drag_start),NULL);
  g_signal_connect(w[clock],"motion-notify-event",G_CALLBACK(drag_move),NULL);
  g_signal_connect(w[clock],"scroll-event",G_CALLBACK(scroll),NULL);
+ g_signal_connect(w[10],"key-press-event",G_CALLBACK(key),NULL);
+ g_signal_connect(w[10],"key-release-event",G_CALLBACK(key),NULL);
+ g_signal_connect(w[10],"focus-out-event",G_CALLBACK(focus_out),NULL);
  gtk_widget_show_all(w[main]);gtk_widget_show_all(w[pet]);loading=FALSE;init_tray();
 }
 void hp_show(int id,int visible){
- if(visible)gtk_window_present(GTK_WINDOW(w[id]));else gtk_widget_hide(w[id]);
+ if(visible)gtk_window_present(GTK_WINDOW(w[id]));else { if(id==10)clear_in_app_keys(); gtk_widget_hide(w[id]); }
 }
 int hp_get(int id){
  GtkWidget *a=w[id];
@@ -403,9 +451,8 @@ int hp_poll(void){
 }
 int hp_now(void){return (g_get_monotonic_time()-epoch)/1000;}
 int hp_pose(void){
- if(xinfo&&XScreenSaverQueryInfo(xdisplay,DefaultRootWindow(xdisplay),xinfo)&&xinfo->idle<80)last_input=g_get_monotonic_time();
  if(held)return 2;
- // Typing pose comes only from real key events; cursor motion/clicks never force it.
+ // Typing pose comes only from transient in-app key events; cursor motion/clicks never force it.
  if(__atomic_load_n(&key_bits,__ATOMIC_RELAXED))return 1;
  if(g_get_monotonic_time()-last_key_time<140000)return 1;
  return 0;
@@ -443,6 +490,7 @@ void hp_present(cairo_t *cr){
 }
 int hp_smoke(void){return g_getenv("HEMOPAWS_SMOKE")!=NULL;}
 void hp_close(void){
+ clear_in_app_keys();
  g_atomic_int_set(&gaze_stop,1);
  if(tray){app_indicator_set_status(tray,APP_INDICATOR_STATUS_PASSIVE);g_object_unref(tray);}
  if(child)kill(child,SIGTERM);
@@ -495,98 +543,14 @@ int hp_png(cairo_t *cr){
  return result;
 }
 
-// ---- Linux evdev input (down/up state only; never grabs devices, never logs keys) ----
-static int ev_fds[32],ev_n;
-static int key_bit_of(int code){
- switch(code){
-  case KEY_Q:return 0;case KEY_W:return 1;case KEY_E:return 2;case KEY_R:return 3;case KEY_T:return 4;
-  case KEY_Y:return 5;case KEY_U:return 6;case KEY_I:return 7;case KEY_O:return 8;case KEY_P:return 9;
-  case KEY_A:return 10;case KEY_S:return 11;case KEY_D:return 12;case KEY_F:return 13;case KEY_G:return 14;
-  case KEY_H:return 15;case KEY_J:return 16;case KEY_K:return 17;case KEY_L:return 18;case KEY_SEMICOLON:return 19;
-  case KEY_Z:return 20;case KEY_X:return 21;case KEY_C:return 22;case KEY_V:return 23;case KEY_B:return 24;
-  case KEY_N:return 25;case KEY_M:return 26;case KEY_COMMA:return 27;case KEY_DOT:return 28;case KEY_SPACE:return 29;
-  case KEY_1:return 30;case KEY_2:return 31;case KEY_3:return 32;case KEY_4:return 33;case KEY_5:return 34;
-  case KEY_6:return 35;case KEY_7:return 36;case KEY_8:return 37;case KEY_9:return 38;case KEY_0:return 39;
-  default:return -1;
- }
-}
-static void ev_clear_state(void){__atomic_store_n(&key_bits,0,__ATOMIC_RELAXED);g_atomic_int_set(&mouse_bits,0);}
-static gpointer evdev_loop(gpointer data){
- struct pollfd pfd[32];
- for(;;){
-  if(ev_n<=0)break;
-  for(int i=0;i<ev_n;i++){pfd[i].fd=ev_fds[i];pfd[i].events=POLLIN;pfd[i].revents=0;}
-  int rc=poll(pfd,ev_n,500);
-  if(rc<0){if(errno==EINTR)continue;break;}
-  if(rc==0)continue;
-  for(int i=ev_n-1;i>=0;i--){
-   if(!pfd[i].revents)continue;
-   if(pfd[i].revents&(POLLERR|POLLHUP|POLLNVAL)){close(ev_fds[i]);ev_fds[i]=ev_fds[--ev_n];ev_clear_state();continue;}
-   struct input_event ev[64];
-   ssize_t n;
-   gboolean dead=FALSE;
-   while((n=read(pfd[i].fd,ev,sizeof ev))>0){
-    ssize_t cnt=n/(ssize_t)sizeof(struct input_event);
-    for(ssize_t k=0;k<cnt;k++){
-     if(ev[k].type==EV_KEY){
-      gint64 now=g_get_monotonic_time();
-      if(ev[k].code==BTN_LEFT){
-       if(ev[k].value==1){g_atomic_int_set(&mouse_bits,1);last_ev_time=now;last_input=now;}
-       else if(ev[k].value==0){g_atomic_int_set(&mouse_bits,0);last_input=now;}
-      }else{
-       int bit=key_bit_of(ev[k].code);
-       if(bit>=0){
-        gint64 m=__atomic_load_n(&key_bits,__ATOMIC_RELAXED);
-        if(ev[k].value==1){__atomic_store_n(&key_bits,m|((gint64)1<<bit),__ATOMIC_RELAXED);last_ev_time=now;last_key_time=now;last_input=now;}
-        else if(ev[k].value==0){__atomic_store_n(&key_bits,m&~((gint64)1<<bit),__ATOMIC_RELAXED);last_input=now;}
-       }
-      }
-     }else if(ev[k].type==EV_REL&&(ev[k].code==REL_X||ev[k].code==REL_Y)){
-      last_input=g_get_monotonic_time();
-     }
-    }
-    if(cnt==0)break;
-   }
-   if(n<0&&errno!=EAGAIN&&errno!=EWOULDBLOCK)dead=TRUE;
-   if(dead){close(ev_fds[i]);ev_fds[i]=ev_fds[--ev_n];ev_clear_state();}
-  }
- }
- ev_clear_state();g_atomic_int_set(&ev_active,0);return NULL;
-}
-static void start_evdev(void){
- ev_n=0;
- for(int i=0;i<32;i++){
-  char path[40];g_snprintf(path,sizeof path,"/dev/input/event%d",i);
-  int fd=open(path,O_RDONLY|O_NONBLOCK|O_CLOEXEC);
-  if(fd>=0){
-   unsigned char bits[(KEY_MAX+7)/8]={0};
-   if(ioctl(fd,EVIOCGBIT(EV_KEY,sizeof(bits)),bits)>=0 && (bits[KEY_Q/8]&(1<<(KEY_Q%8))))g_atomic_int_set(&kbd_active,1);
-   ev_fds[ev_n++]=fd;
-  }
- }
- if(ev_n==0)return; // unreadable (/dev/input is root:input 660): fall back silently
- g_atomic_int_set(&ev_active,1);
- GThread *t=g_thread_new("hp-evdev",evdev_loop,NULL);g_thread_unref(t);
-}
-static int react_enabled(void){
- if(!db)return 1;
- sqlite3_stmt *st=NULL;
- int on=1;
- if(sqlite3_prepare_v2(db,"SELECT value FROM preferences WHERE id=47",-1,&st,NULL)==SQLITE_OK){
-  if(sqlite3_step(st)==SQLITE_ROW)on=sqlite3_column_int(st,0)!=0;
-  sqlite3_finalize(st);
- }
- return on;
-}
-int hp_evdev(void){return g_atomic_int_get(&ev_active);}
-int hp_keyboard(void){return g_atomic_int_get(&kbd_active);}
+// ---- Keyboard state: in-app GTK events only (no raw device access, no global key capture) ----
+int hp_evdev(void){return 1;}
+int hp_keyboard(void){return 1;}
 int64_t hp_key_mask(void){
- if(!g_atomic_int_get(&ev_active))return 0;
- if(!react_enabled())return 0;
+ if(!w[10]||!gtk_window_is_active(GTK_WINDOW(w[10])))return 0;
  return __atomic_load_n(&key_bits,__ATOMIC_RELAXED);
 }
 int hp_mouse_down(void){
- if(g_atomic_int_get(&ev_active))return g_atomic_int_get(&mouse_bits);
  if(xdisplay){
   Window root,child;int rx,ry,wx,wy;unsigned int mask=0;
   if(XQueryPointer(xdisplay,DefaultRootWindow(xdisplay),&root,&child,&rx,&ry,&wx,&wy,&mask))return (mask&Button1Mask)?1:0;

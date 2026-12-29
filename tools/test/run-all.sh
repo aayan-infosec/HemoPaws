@@ -192,7 +192,7 @@ else
 fi
 if out=$(node tools/test/check-static.cjs manifest "$ROOT" 2>&1); then pass LNX-GRD-02 "$out"; else fail LNX-GRD-02 "$out"; fi
 
-section "Linux: input contract, cat click sound, hidden-window reaction"
+section "Linux: in-app key contract (no global capture), cat click sound, hidden-window reaction"
 if out=$(node tools/test/check-static.cjs input "$ROOT" 2>&1); then pass LNX-INP-01 "$out"; else fail LNX-INP-01 "$out"; fi
 if out=$(node tools/test/check-static.cjs cat "$ROOT" 2>&1); then pass LNX-CAT-01 "$out (audibility = manual LNX-MAN-03)"; else fail LNX-CAT-01 "$out"; fi
 if out=$(node tools/test/check-static.cjs window "$ROOT" 2>&1); then pass LNX-WIN-01 "$out (visible reaction = manual LNX-MAN-04)"; else fail LNX-WIN-01 "$out"; fi
