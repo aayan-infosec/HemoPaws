@@ -56,6 +56,6 @@ env -u WAYLAND_DISPLAY GDK_BACKEND=x11 xvfb-run -a ./smoke.sh
 
 Blood owns the entry point, UI composition, timer, animation, audio synthesis, persistence and Guard state. C provides GTK bindings, tray integration, audio playback, the loopback HTTP service and input activity. The browser extension is JavaScript. Test coverage and manual checklists are in [docs/TESTING.md](docs/TESTING.md) and [tests/README.md](tests/README.md). This preview has no automatic updater or signing.
 
-## License
+## License 
 
 MIT. See [LICENSE](LICENSE).
